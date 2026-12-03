@@ -1,38 +1,26 @@
-# Now (2026-10-03, seeded from git history)
+# Now (2026-12-02)
 
-**Stopped at:** the newest commit (PR #42, 2026-10-02) only synced the shared
-doc-coupling checker. The last direction-setting work is PRs #40-#41
-(2026-09-30): ADR-017 put a replacement-first gate in front of all further
-simulator work, Slice 39 froze the Simudyne trial case, and an access request
-went to Simudyne. No reply is recorded.
+**Stopped at:** Brian lifted the 2026-11-26 freeze on 2026-12-02 ("yes you can
+remove any blockers that are stoping us") after a live quality gate on
+`openrouter/openai/gpt-6.1-sol` confirmed `general_world_v2` compiles typed
+world records, hidden state, and enforced invariants from plain English and
+produces real counterfactual divergence (`$0.72` measured end-to-end across
+authoring + baseline + counterfactual edit + counterfactual run).
 
-**Next step** (`approved`, `docs/GOAL.md` "Exact next action"): get real
-Simudyne trial access, then build the regional-outbreak case on it without
-calling the Cybernetic Influence runtime. Follow "First command after access
-arrives" in `replacement_trials/simudyne_regional_outbreak/README.md`.
+**Current state:**
+- `public/waltzman/{index.html,styles.css,app.js}` is the single canonical
+  4-page Red-Team Coordination Lab (Start → Setup → Exercise → Compare) with
+  ablated 2-tab visualization (`Flow Stage` + `Causal Architecture`, plus
+  optional `Engine plumbing (40 raw)` toggle), wired directly to
+  `/api/authoring/*` and `/api/runs/*` alongside instant retained outbreak
+  evidence.
+- Deployed to `https://brianmills.dev/waltzman/` via
+  `~/code2/personal-vps/apps/waltzman/deploy.sh` +
+  `refresh-certification.sh --force` (advertising `openrouter/openai/gpt-6.1-sol`).
 
-- Waiting on: Simudyne's reply to the 2026-09-30 request. The AWS Marketplace
-  route auto-converts to a paid plan; it needs Brian's explicit yes.
-- If access fails (`approved`, plan 039 "Comparative fallback"): record an
-  access failure, not a semantic one; run the same case on Concordia; evaluate
-  GAMA before expanding Concordia if LLM residents are not needed, and AnyLogic
-  before adding local capability if conventional multi-method simulation is
-  the real need.
-- Until then (`approved`, ADR-017 "Consequences"): demo and evidence surfaces
-  may be maintained, but maintenance must not turn into platform development.
-
-**Other open threads** (all `working`):
-1. Stakeholder judgment for `MVP-C6` and the `POST-C1`/`C2` readouts (ROADMAP).
-2. Four unmerged PRs: #39, #30, #20 and #19 (see `state.md`).
-3. Waltzman outreach email, unsent, needs Brian's approval of the exact text
-   (`docs/WALTZMAN_OUTREACH_DRAFT.md`). What the repo says about Waltzman and
-   World Substrate: `state.md` "Waltzman in this repo".
-4. The four docs that disagree, listed at the bottom of `state.md`. (Item 5,
-   CI, was resolved 2026-10-03: the local `make check` is the merge gate.)
-
-**Reading tip:** `docs/GOAL.md` "Active Plan" and the README's Slice 27 link
-describe the Concordia track; both sit under the 2026-09-30 override, which
-supersedes them. Read them as the fallback path.
+**Next step:** Get Brian's and Rand Waltzman's real-user feedback on the live
+tool at `https://brianmills.dev/waltzman/` before starting any further platform
+work.
 
 **Rule for every agent:** read this file first. When your change moves where
 the project stands, update `now.md` (and `state.md` if needed) in the same pull

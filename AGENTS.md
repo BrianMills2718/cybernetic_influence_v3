@@ -28,11 +28,12 @@ Concordia foundation. Do not mistake it for the general product architecture.
 
 ## Accepted Working Model
 
-- ADR-017 (2026-09-30) is the current gate: no further generalized-simulator
-  runtime, authoring, experiment, replay, deployment, or model-lifecycle
-  capability until the Simudyne replacement trial (Slice 39) has been
-  attempted or a concrete access/fit blocker is recorded. ADR-013 below
-  remains the open-source fallback foundation.
+- Freeze lifted on 2026-12-02 (Brian: "yes you can remove any blockers that are
+  stoping us") after live `general_world_v2` authoring + counterfactual
+  execution on `openrouter/openai/gpt-6.1-sol` passed quality review (`$0.72`
+  measured end-to-end). Focus is shipping and iterating the live public Waltzman
+  Red-Team Coordination Lab (`public/waltzman/`) over the existing
+  `general_world_v2` API — no new simulator engine rewrites.
 - ADR-013 is the accepted foundation: Concordia owns entity/component
   lifecycle, actor selection, environment/game-master loop, scheduling, and
   checkpoint invocation. A project-owned canonical-world component owns typed
