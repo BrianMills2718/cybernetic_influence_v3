@@ -383,9 +383,14 @@ function updateLiveStatusBadge() {
     const shortModel = String(state.api.liveModel || 'live').split('/').pop();
     text.textContent = `Live · ${shortModel}`;
     const lim = state.api.limits;
-    const limText = lim
-      ? ` Daily budget remaining: $${Number(lim.remaining_usd ?? lim.daily_usd_cap ?? 0).toFixed(2)}.`
-      : '';
+    let limText = '';
+    if (lim && lim.live_runs && lim.authoring) {
+      const runsLeft = Math.max(0, Number(lim.live_runs.daily_cap ?? 0) - Number(lim.live_runs.used ?? 0));
+      const authLeft = Math.max(0, Number(lim.authoring.daily_cap ?? 0) - Number(lim.authoring.used ?? 0));
+      limText = ` Today's public quota: ${runsLeft}/${lim.live_runs.daily_cap} live runs, ${authLeft}/${lim.authoring.daily_cap} authoring turns remaining.`;
+    } else if (lim && (lim.remaining_usd != null || lim.daily_usd_cap != null)) {
+      limText = ` Daily budget remaining: $${Number(lim.remaining_usd ?? lim.daily_usd_cap ?? 0).toFixed(2)}.`;
+    }
     badge.setAttribute(
       'data-tip',
       `Live V3 authoring and simulation API connected (${state.api.authoringModel}).${limText} Retained outbreak evidence is also instant.`,

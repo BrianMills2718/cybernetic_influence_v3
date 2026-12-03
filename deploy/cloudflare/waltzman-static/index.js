@@ -54,6 +54,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/waltzman") {
+      url.pathname = "/waltzman/";
+      return Response.redirect(url.toString(), 308);
+    }
+
     if (url.pathname.startsWith("/waltzman/api/")) {
       return proxyApi(request, url);
     }
