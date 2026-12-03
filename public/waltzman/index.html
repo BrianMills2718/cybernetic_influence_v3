@@ -13,18 +13,18 @@
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Describe a coordination situation, inspect enforced rules and actor rationales, and run live counterfactual simulations.">
+  <meta name="description" content="Discuss and build a coordination scenario, inspect its full specification and visual execution through progressive disclosure, and compare counterfactuals.">
   <title>Red-Team Coordination Lab</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam2">
-  <link rel="stylesheet" href="assets/styles.css?v=redteam2">
+  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam3">
+  <link rel="stylesheet" href="assets/styles.css?v=redteam3">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="brand" data-nav="start" data-tip="Return to Start: describe a new scenario or open the retained outbreak run.">
+      <button type="button" class="brand" data-nav="start" data-tip="Return to Start: discuss and build a scenario or open the retained outbreak simulation.">
         <span class="brand-mark" aria-hidden="true">RT</span>
         <span class="brand-text">
           <strong>Red-Team Coordination Lab</strong>
@@ -32,18 +32,15 @@
         </span>
       </button>
 
-      <nav class="step-nav" aria-label="Exercise workflow">
-        <button type="button" class="step-tab is-active" data-nav="start" data-tip="Describe a scenario in plain English or open a ready-made exercise.">
+      <nav class="step-nav" aria-label="Workflow">
+        <button type="button" class="step-tab is-active" data-nav="start" data-tip="Discuss your coordination situation in dialogue, pick model and thinking level, and build when ready.">
           <span class="step-num">1</span><span>Start</span>
         </button>
-        <button type="button" class="step-tab" data-nav="setup" data-tip="Review and edit the compiled actors, world records, invariants, and schedule before running.">
-          <span class="step-num">2</span><span>Setup</span>
-        </button>
-        <button type="button" class="step-tab" data-nav="exercise" data-tip="Inspect the round-by-round story, Flow Stage, Causal Architecture graph, and per-actor rationales.">
-          <span class="step-num">3</span><span>Exercise</span>
+        <button type="button" class="step-tab" data-nav="simulation" data-tip="Unified simulation view: full specification through progressive disclosure plus the interactive Flow Stage and Causal Architecture.">
+          <span class="step-num">2</span><span>Simulation</span>
         </button>
         <button type="button" class="step-tab" data-nav="compare" data-tip="Compare Baseline vs. Counterfactual outcomes, world-record state diffs, custody audits, and actor rationales.">
-          <span class="step-num">4</span><span>Compare</span>
+          <span class="step-num">3</span><span>Compare</span>
         </button>
       </nav>
 
@@ -66,41 +63,100 @@
     </div>
 
     <!-- =====================================================================
-         PAGE 1: START
+         PAGE 1: START (CONVERSATIONAL SCENARIO BUILDER + READY EXERCISES)
          ===================================================================== -->
     <section id="view-start" class="view is-active" aria-labelledby="start-title">
-      <div class="start-hero">
+      <div class="start-hero-panel">
         <div class="start-head">
           <p class="eyebrow">Interactive Coordination Red-Teaming</p>
-          <h1 id="start-title">Describe a coordination situation, inspect enforced rules and actor rationales, and run counterfactuals.</h1>
-          <p class="lead">Compiles your scenario into typed actors, world records with hidden state, and deterministic rules before executing live. Start from your own prompt or explore the retained 26-official outbreak run immediately.</p>
+          <h1 id="start-title">What coordination situation do you want to red-team?</h1>
+          <p class="lead">Talk through the actors, hidden information, deadlines, and rules in dialogue first — or paste a full scenario and click <strong>Build simulation</strong> whenever you are ready.</p>
         </div>
 
-        <form id="start-form" class="prompt-card" novalidate>
-          <label for="start-prompt" class="prompt-label">What coordination situation do you want to red-team?</label>
-          <textarea
-            id="start-prompt"
-            rows="3"
-            placeholder="Example: Four offices (Defense Ops, Intelligence, Diplomatic Desk, Legal Counsel) must decide within 48 hours whether to raise regional alert posture while holding conflicting caveats, a 36-hour airlift deadline, and allied overflight rules..."
-          ></textarea>
-          <div class="prompt-actions">
-            <button
-              type="submit"
-              id="start-build-btn"
-              class="btn btn-primary"
-              data-tip="Compiles your plain-English description into a reviewable typed scenario (actors, world records, invariants, schedule) on the Setup screen."
-            >
-              Build scenario →
-            </button>
-            <span class="prompt-hint" id="start-form-hint">Compiles an editable scenario brief first (~2–3 min live) — nothing executes until you review and run it.</span>
+        <div class="chat-workspace" aria-label="Scenario authoring dialogue">
+          <div id="chat-thread" class="chat-thread" aria-live="polite">
+            <div class="chat-empty-state">
+              <div class="chat-empty-row">
+                <span class="tag tag-blue">1 · Discuss</span>
+                <span>Use <strong>Send</strong> to refine actors, private information, and rules back-and-forth without compiling yet.</span>
+              </div>
+              <div class="chat-empty-row">
+                <span class="tag tag-blue">2 · Build</span>
+                <span>Click <strong>Build simulation →</strong> when ready to compile typed actors, world records, invariants, and schedule.</span>
+              </div>
+            </div>
           </div>
-        </form>
+
+          <div id="chat-question-chips" class="chat-question-chips" hidden></div>
+
+          <form id="start-form" class="chat-composer" novalidate>
+            <label for="start-prompt" class="sr-only">Describe or refine your coordination situation</label>
+            <textarea
+              id="start-prompt"
+              rows="4"
+              placeholder="Describe the situation, who is involved, what each office knows or withholds, and what decision they face… (Press Enter to send in dialogue, Shift+Enter for a new line, or click Build simulation when ready)"
+            ></textarea>
+
+            <div class="chat-toolbar">
+              <div class="chat-selectors">
+                <label class="selector-pill" data-tip="Select which certified authoring model handles dialogue and compilation.">
+                  <span class="selector-label">Model</span>
+                  <select id="authoring-model-select" aria-label="Authoring model">
+                    <option value="openrouter/openai/gpt-6.1-sol">Sol · OpenRouter</option>
+                  </select>
+                </label>
+
+                <label class="selector-pill" data-tip="Select reasoning effort (thinking level) for dialogue turns and scenario compilation.">
+                  <span class="selector-label">Thinking</span>
+                  <select id="authoring-thinking-select" aria-label="Thinking level">
+                    <option value="none">None</option>
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                    <option value="xhigh">Extra High</option>
+                    <option value="max">Max</option>
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  id="chat-reset-btn"
+                  class="btn btn-ghost"
+                  hidden
+                  data-tip="Clear this dialogue thread and start a fresh authoring draft."
+                >
+                  New chat
+                </button>
+              </div>
+
+              <div class="chat-submit-group">
+                <button
+                  type="submit"
+                  id="chat-send-btn"
+                  class="btn btn-secondary"
+                  data-tip="Send a message in dialogue mode to clarify actors, hidden state, and rules before compiling."
+                >
+                  Send message
+                </button>
+                <button
+                  type="button"
+                  id="start-build-btn"
+                  class="btn btn-primary"
+                  data-tip="Compile the conversation (or current prompt) into a reviewable typed simulation and open it on the Simulation page."
+                >
+                  Build simulation →
+                </button>
+              </div>
+            </div>
+            <p class="prompt-hint" id="start-form-hint">Dialogue turns clarify assumptions quickly (~10–25s). Clicking <strong>Build simulation →</strong> compiles the full typed specification (~2–3 min live) — nothing executes until you click Run.</p>
+          </form>
+        </div>
       </div>
 
       <section class="starter-section" aria-labelledby="starters-title">
         <div class="section-head">
           <h2 id="starters-title">Ready-to-use exercises</h2>
-          <p>Open the retained 26-official outbreak run instantly (no wait), or load a starter prompt to compile and run live.</p>
+          <p>Open the retained 26-official outbreak simulation immediately (full specification + visual stage), or load a starter prompt into the dialogue above.</p>
         </div>
         <div class="starter-grid">
           <article class="starter-card is-featured">
@@ -114,18 +170,10 @@
               <button
                 type="button"
                 class="btn btn-primary"
-                data-action="open-outbreak-exercise"
-                data-tip="Open the retained 26-official outbreak run immediately: 3-round story, Flow Stage, Causal Architecture, and counterfactual comparisons."
+                data-action="open-outbreak-simulation"
+                data-tip="Open the unified Simulation view for the retained 26-official outbreak run: full spec with progressive disclosure, Flow Stage, and Causal Architecture."
               >
-                Open visual stage →
-              </button>
-              <button
-                type="button"
-                class="btn btn-secondary"
-                data-action="open-outbreak-setup"
-                data-tip="Inspect the outbreak scenario's exact approval gate, actor groups, pressure channels, and explicit limits."
-              >
-                Inspect setup
+                Open simulation →
               </button>
             </div>
           </article>
@@ -142,9 +190,9 @@
                 type="button"
                 class="btn btn-secondary"
                 data-starter="intel"
-                data-tip="Fills the prompt box with this scenario so you can edit it and click Build scenario to compile it live."
+                data-tip="Loads this scenario into the dialogue box above so you can discuss/edit it or click Build simulation immediately."
               >
-                Load prompt →
+                Load into chat ↑
               </button>
             </div>
           </article>
@@ -161,9 +209,9 @@
                 type="button"
                 class="btn btn-secondary"
                 data-starter="port"
-                data-tip="Fills the prompt box with this scenario so you can edit it and click Build scenario to compile it live."
+                data-tip="Loads this scenario into the dialogue box above so you can discuss/edit it or click Build simulation immediately."
               >
-                Load prompt →
+                Load into chat ↑
               </button>
             </div>
           </article>
@@ -180,223 +228,236 @@
     </section>
 
     <!-- =====================================================================
-         PAGE 2: SETUP
+         PAGE 2: UNIFIED SIMULATION (FULL SPEC + PROGRESSIVE DISCLOSURE + VISUAL STAGE)
          ===================================================================== -->
-    <section id="view-setup" class="view" hidden aria-labelledby="setup-title">
-      <div class="page-header">
-        <div>
-          <p class="eyebrow" id="setup-kicker">Step 2 · Editable Scenario Brief</p>
-          <h1 id="setup-title">Cross-Border Outbreak Compact</h1>
-          <p class="lead" id="setup-summary"></p>
-        </div>
-        <div class="page-header-actions">
-          <button type="button" class="btn btn-secondary" data-nav="start" data-tip="Return to Start to pick another scenario or write a new prompt.">← Back to Start</button>
-          <button type="button" id="setup-run-top" class="btn btn-primary" data-action="run-from-setup" data-tip="Open the retained run or execute this compiled scenario live.">Open exercise →</button>
-        </div>
-      </div>
-
-      <div id="setup-revision-log" class="revision-strip" hidden></div>
-
-      <div class="setup-grid">
-        <article class="brief-card">
-          <header class="brief-card-head">
-            <span class="brief-num">1</span>
-            <div>
-              <h2 id="setup-card1-title">The Decision &amp; Schedule</h2>
-              <p id="setup-card1-sub">Decision structure, timing, and pass/fail gates</p>
-            </div>
-          </header>
-          <div id="setup-decision-body" class="brief-body"></div>
-        </article>
-
-        <article class="brief-card">
-          <header class="brief-card-head">
-            <span class="brief-num">2</span>
-            <div>
-              <h2 id="setup-card2-title">Actors &amp; Local Context</h2>
-              <p id="setup-card2-sub">Independent roles, mandates, and private memories</p>
-            </div>
-          </header>
-          <div id="setup-actors-body" class="brief-body"></div>
-        </article>
-
-        <article class="brief-card">
-          <header class="brief-card-head">
-            <span class="brief-num">3</span>
-            <div>
-              <h2 id="setup-card3-title">World Records &amp; Channels</h2>
-              <p id="setup-card3-sub">Typed state registers, withheld hidden state, and bounded signals</p>
-            </div>
-          </header>
-          <div id="setup-pressures-body" class="brief-body"></div>
-        </article>
-
-        <article class="brief-card">
-          <header class="brief-card-head">
-            <span class="brief-num">4</span>
-            <div>
-              <h2 id="setup-card4-title">Enforced Invariants &amp; Assumptions</h2>
-              <p id="setup-card4-sub">Structural constraints and explicit modeling boundaries</p>
-            </div>
-          </header>
-          <div id="setup-assumptions-body" class="brief-body"></div>
-        </article>
-      </div>
-
-      <form id="setup-edit-form" class="edit-bar" novalidate>
-        <div class="edit-bar-head">
-          <label for="setup-edit-input"><strong>Revise this scenario in plain English before running</strong></label>
-          <div class="quick-chips" id="setup-quick-chips" aria-label="Example setup edits"></div>
-        </div>
-        <div class="edit-bar-row">
-          <input
-            id="setup-edit-input"
-            type="text"
-            placeholder="e.g., Pre-release a declassified tear-line attribution memo before Moment 1 and pre-authorize conditional overflight..."
-          >
-          <button type="submit" id="setup-apply-edit-btn" class="btn btn-secondary" data-tip="Compiles your plain-English revision into the next typed draft revision.">Apply edit</button>
-          <button type="button" id="setup-run-bottom" class="btn btn-primary" data-action="run-from-setup" data-tip="Approve and execute this scenario live (or open the retained outbreak run).">Open exercise →</button>
-        </div>
-      </form>
-
-      <details class="raw-drawer">
-        <summary data-tip="Expand to inspect the underlying compiled JSON specification.">Inspect compiled scenario spec (JSON)</summary>
-        <pre id="setup-raw-json"></pre>
-      </details>
-    </section>
-
-    <!-- =====================================================================
-         PAGE 3: EXERCISE (LAYER 1 STORY -> LAYER 2 ABLATED 2-VIEW THEATER -> LAYER 3 DRAWER)
-         ===================================================================== -->
-    <section id="view-exercise" class="view" hidden aria-labelledby="exercise-title">
+    <section id="view-simulation" class="view" hidden aria-labelledby="sim-title">
       <div class="page-header compact-header">
         <div>
-          <div class="provenance-row" id="exercise-provenance"></div>
-          <h1 id="exercise-title">Cross-Border Outbreak Compact</h1>
+          <div class="provenance-row" id="sim-provenance"></div>
+          <h1 id="sim-title">Cross-Border Outbreak Compact</h1>
+          <p class="lead" id="sim-summary"></p>
         </div>
-        <div class="page-header-actions">
-          <button type="button" class="btn btn-secondary" data-nav="setup" data-tip="Return to the 4-card Setup screen to review or edit the scenario brief.">View setup</button>
-          <button type="button" class="btn btn-primary" data-action="jump-to-compare" data-tip="Open the side-by-side counterfactual Compare screen.">Compare runs →</button>
+        <div class="page-header-actions" id="sim-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="start" data-tip="Return to Start to continue dialogue or build another scenario.">← Start / Chat</button>
+          <button type="button" id="sim-run-btn" class="btn btn-primary" hidden data-action="run-live-draft" data-tip="Approve this compiled specification and execute every actor live.">Run live simulation →</button>
+          <button type="button" id="sim-compare-btn" class="btn btn-primary" data-action="jump-to-compare" data-tip="Open the side-by-side counterfactual Compare screen.">Compare runs →</button>
         </div>
       </div>
 
-      <!-- LAYER 1: 10-SECOND HIGH-LEVEL STORY (DYNAMIC FOR BOTH RETAINED & LIVE RUNS) -->
-      <section id="story-strip" class="story-strip" aria-label="High-level summary of what happened"></section>
+      <div id="sim-revision-log" class="revision-strip" hidden></div>
 
-      <!-- LAYER 2: ABLATED 2-TAB THEATER (FLOW STAGE + CAUSAL ARCHITECTURE, WITH OPTIONAL ENGINE PLUMBING TOGGLE) -->
-      <section class="theater" aria-label="Visual simulation substrate">
-        <div class="theater-bar">
-          <div class="theater-mode-tabs" role="tablist" aria-label="Substrate view">
-            <button type="button" role="tab" aria-selected="true" class="theater-tab is-active" data-stage-mode="flow" data-tip="View 1 (Flow Stage): round-driven board showing actor decisions, messages, world records, and gate checks.">
-              1 · Flow Stage <small>(actors + state)</small>
-            </button>
-            <button type="button" role="tab" aria-selected="false" class="theater-tab" data-stage-mode="causal" data-tip="View 2 (Causal Architecture): interactive React Flow graph showing enforced rules (orange), individual actors (blue), and read-only observers (grey dashed) with clickable node and edge inspection.">
-              2 · Causal Architecture <small>(rules + actors)</small>
-            </button>
-          </div>
+      <!-- Quick section jump bar so all explanatory layers + stage stay one click apart -->
+      <nav class="section-jump-bar" aria-label="Simulation sections">
+        <a href="#sim-overview-section" class="jump-pill" data-tip="Decision question, exact approval gate, runtime provenance, and verbatim starting prompt.">1 · Overview &amp; Gate</a>
+        <a href="#sim-stage-section" class="jump-pill" data-tip="Interactive Flow Stage and Causal Architecture graph synchronized with round/moment state.">2 · Visual Stage</a>
+        <a href="#sim-actors-section" class="jump-pill" data-tip="Every actor group expanded down to individual mandates, local contexts, behavioral profiles, and rationales.">3 · Actors &amp; Mandates</a>
+        <a href="#sim-records-section" class="jump-pill" data-tip="World records, hidden state, exogenous pressure sources, custody audit packages, and non-LLM mechanisms.">4 · Records, Channels &amp; Custody</a>
+        <a href="#sim-rules-section" class="jump-pill" data-tip="Enforced invariants, read-only CSO observer payloads, modeling limits, counterfactual runner, and raw JSON/trace.">5 · Rules, Observers &amp; Raw Spec</a>
+      </nav>
 
-          <div class="theater-controls" id="shared-round-controls">
-            <button type="button" class="theater-btn" id="stage-play-btn" data-tip="Auto-advance through the simulation rounds to watch actor stances and records change.">▶ Play rounds</button>
-            <div id="round-pills" class="round-pills" role="group" aria-label="Select simulation round"></div>
-          </div>
-        </div>
-
-        <div class="view-compare-strip" id="view-compare-strip"></div>
-
-        <!-- VIEW 1: GENERALIZED FLOW STAGE -->
-        <div id="stage-flow-pane" class="flow-pane">
-          <div id="flow-canvas" class="flow-canvas"></div>
-        </div>
-
-        <!-- VIEW 2: TRACTABLE CAUSAL ARCHITECTURE (WITH OPTIONAL RAW ENGINE PLUMBING TOGGLE) -->
-        <div id="stage-graph-pane" class="graph-pane" hidden>
-          <div class="graph-subbar" id="graph-controls">
-            <div class="round-pills" id="rf-preset-pills" role="group" aria-label="Graph preset"></div>
-            <div class="graph-subbar-right">
-              <button type="button" class="theater-btn" id="rf-plumbing-toggle" data-tip="Toggle between the clean Causal Architecture (hiding internal *_delivery/*_recorder transport buffers) and the raw 40-node engine plumbing topology.">Engine plumbing (raw)</button>
-              <button type="button" class="theater-btn" id="rf-edge-layer-btn" data-tip="Toggle between clean forward causal routes and all raw edges including broadcast fan-out and return feedback loops.">Forward flow (clean)</button>
-              <button type="button" class="theater-btn" id="rf-focus-btn" data-tip="Isolate the selected node and its direct 1-hop incoming/outgoing neighbors.">Focus 1-hop</button>
-              <label class="sr-only" for="rf-entity-jump">Jump to any entity on this graph</label>
-              <select id="rf-entity-jump" class="graph-jump-select" data-tip="Jump directly to any entity (automatically expands its section if collapsed and selects it on the graph).">
-                <option value="">Jump to entity…</option>
-              </select>
-            </div>
-          </div>
-          <div id="rf-section-bar" class="graph-section-bar" aria-label="Expand or collapse causal graph sections">
-            <span class="graph-section-label">Sections (click to expand/contract):</span>
-            <div id="rf-section-pills" class="graph-section-pills"></div>
-          </div>
-          <div class="graph-workspace">
-            <div class="graph-canvas-col">
-              <div id="rf-graph-host" class="rf-graph-host react-canvas-host" aria-label="Interactive causal substrate graph"></div>
-              <div class="theater-inspector rf-inspector-row">
-                <span id="rf-graph-status" class="rf-status-text"></span>
-                <span class="rf-hint-text">Click any node or edge to inspect · Double-click a collapsed section node to expand it</span>
-              </div>
-            </div>
-            <aside id="rf-side-inspector" class="graph-inspector-panel" aria-live="polite" aria-label="Selected node or edge inspector"></aside>
+      <!-- SECTION 1: OVERVIEW, VERBATIM PROMPT & DECISION GATE -->
+      <section id="sim-overview-section" class="sim-section" aria-labelledby="sim-overview-heading">
+        <div class="sim-section-head">
+          <span class="brief-num">1</span>
+          <div>
+            <h2 id="sim-overview-heading">Decision, Schedule &amp; Starting Situation</h2>
+            <p class="meta-text" id="sim-overview-sub">Exact decision rules, timing, provenance, and verbatim inputs delivered to actors</p>
           </div>
         </div>
+        <div id="sim-overview-body" class="brief-card sim-card-flat"></div>
       </section>
 
-      <!-- LAYER 3: PROGRESSIVE-DISCLOSURE DETAIL DRAWER -->
-      <section id="detail-drawer" class="detail-drawer" aria-live="polite" aria-label="Selected substrate item details"></section>
-
-      <!-- PROGRESSIVE DISCLOSURE: DEEP DRILL-DOWNS (COLLAPSED BY DEFAULT) -->
-      <div id="exercise-disclosures" class="disclosure-stack"></div>
-
-      <!-- TEST A CHANGE (WHAT IF...?) WITH OPTIONAL HYPOTHESIS -->
-      <section class="whatif-card" aria-labelledby="whatif-title">
-        <div class="whatif-head">
+      <!-- SECTION 2: INTERACTIVE VISUAL EXECUTION STAGE -->
+      <section id="sim-stage-section" class="sim-section" aria-labelledby="sim-stage-heading">
+        <div class="sim-section-head">
+          <span class="brief-num">2</span>
           <div>
-            <p class="eyebrow">Step 3 → Step 4 · Counterfactual experiment</p>
-            <h2 id="whatif-title">Test a change (“What if…?”)</h2>
-            <p id="whatif-subtitle">Run a live plain-English counterfactual on your authored scenario, or inspect real retained outbreak comparisons.</p>
-          </div>
-          <div class="fork-mode-toggle" id="fork-mode-toggle" role="radiogroup" aria-label="Fork starting point">
-            <button type="button" class="toggle-opt is-active" data-fork-mode="round2" aria-pressed="true" data-tip="Describe a mid-exercise change or compare Round-2 checkpoint forks.">Mid-run intervention</button>
-            <button type="button" class="toggle-opt" data-fork-mode="start" aria-pressed="false" data-tip="Change starting conditions or permissions from Moment 1 and re-run from the beginning.">From start (Moment 1)</button>
+            <h2 id="sim-stage-heading">Interactive Visual Stage</h2>
+            <p class="meta-text" id="sim-stage-sub">Watch actor decisions, messages, world records, and enforced rules evolve across rounds or moments</p>
           </div>
         </div>
 
-        <div id="real-forks-row" class="real-forks-row">
-          <span class="real-forks-label">Retained outbreak comparisons:</span>
-          <button type="button" class="fork-pill" data-real-fork="evasion_pair" data-tip="Same baseline run (run_5010214f2466) vs. quieter narrow-verification pressure (run_76dae6d4a9a7).">Quieter verification vs. Overt</button>
-          <button type="button" class="fork-pill" data-real-fork="complete_vs_none" data-tip="Separate retained fork experiment: Verified Complete Resources vs. No Package.">Complete resources fork</button>
-          <button type="button" class="fork-pill" data-real-fork="false_vs_none" data-tip="Separate retained fork experiment: Contradicted custody claims (6/6 custodian_ref mismatches) vs. No Package.">False / contradicted claims fork</button>
-          <button type="button" class="fork-pill" data-real-fork="partial_vs_none" data-tip="Separate retained fork experiment: Partial Resources (holds Round-2 23/3) vs. No Package (drops to 5/21).">Partial resources fork</button>
+        <div id="sim-unrun-banner" class="unrun-callout" hidden>
+          <div>
+            <strong>Compiled specification ready — no actors have executed yet.</strong>
+            <p class="meta-text" id="sim-unrun-detail">Review the actors, hidden world records, and invariants below, or click Run live simulation to execute every moment on the live model.</p>
+          </div>
+          <div class="unrun-controls">
+            <label class="selector-pill" data-tip="Reasoning effort used by each simulated actor during live execution.">
+              <span class="selector-label">Run thinking</span>
+              <select id="run-thinking-select" aria-label="Execution thinking level">
+                <option value="none">None</option>
+                <option value="low" selected>Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-primary" data-action="run-live-draft" data-tip="Approve this compiled draft and run live actors (~2 min).">Run live simulation →</button>
+          </div>
         </div>
 
-        <form id="whatif-form" class="whatif-form" novalidate>
-          <label class="sr-only" for="whatif-input">Describe a counterfactual change</label>
-          <input
-            id="whatif-input"
-            type="text"
-            placeholder="Counterfactual change: e.g., Pre-release a declassified tear-line attribution memo before Moment 1..."
-          >
-          <label class="sr-only" for="whatif-hypothesis">Optional hypothesis</label>
-          <input
-            id="whatif-hypothesis"
-            type="text"
-            placeholder="Optional hypothesis: e.g., Overflight clears early and posture raises before the 36h deadline"
-          >
-          <button type="submit" id="whatif-submit-btn" class="btn btn-primary" data-tip="Compiles your counterfactual edit and runs a live comparison against Baseline (or queues a note when live API is offline).">Run counterfactual &amp; compare →</button>
-        </form>
+        <!-- LAYER 1: 10-SECOND HIGH-LEVEL STORY -->
+        <section id="story-strip" class="story-strip" aria-label="Round-by-round summary of what happened"></section>
+
+        <!-- LAYER 2: 2-TAB THEATER (FLOW STAGE + CAUSAL ARCHITECTURE) -->
+        <section class="theater" id="sim-theater" aria-label="Visual simulation substrate">
+          <div class="theater-bar">
+            <div class="theater-mode-tabs" role="tablist" aria-label="Substrate view">
+              <button type="button" role="tab" aria-selected="true" class="theater-tab is-active" data-stage-mode="flow" data-tip="View 1 (Flow Stage): round-driven board showing actor decisions, messages, world records, and gate checks.">
+                1 · Flow Stage <small>(actors + state)</small>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="theater-tab" data-stage-mode="causal" data-tip="View 2 (Causal Architecture): interactive React Flow graph showing enforced rules (orange), individual actors (blue), and read-only observers (grey dashed) with clickable node and edge inspection.">
+                2 · Causal Architecture <small>(rules + actors)</small>
+              </button>
+            </div>
+
+            <div class="theater-controls" id="shared-round-controls">
+              <button type="button" class="theater-btn" id="stage-play-btn" data-tip="Auto-advance through the simulation rounds to watch actor stances and records change.">▶ Play rounds</button>
+              <div id="round-pills" class="round-pills" role="group" aria-label="Select simulation round"></div>
+            </div>
+          </div>
+
+          <div class="view-compare-strip" id="view-compare-strip"></div>
+
+          <!-- VIEW 1: GENERALIZED FLOW STAGE -->
+          <div id="stage-flow-pane" class="flow-pane">
+            <div id="flow-canvas" class="flow-canvas"></div>
+          </div>
+
+          <!-- VIEW 2: TRACTABLE CAUSAL ARCHITECTURE -->
+          <div id="stage-graph-pane" class="graph-pane" hidden>
+            <div class="graph-subbar" id="graph-controls">
+              <div class="round-pills" id="rf-preset-pills" role="group" aria-label="Graph preset"></div>
+              <div class="graph-subbar-right">
+                <button type="button" class="theater-btn" id="rf-plumbing-toggle" data-tip="Toggle between the clean Causal Architecture (hiding internal *_delivery/*_recorder transport buffers) and the raw 40-node engine plumbing topology.">Engine plumbing (raw)</button>
+                <button type="button" class="theater-btn" id="rf-edge-layer-btn" data-tip="Toggle between clean forward causal routes and all raw edges including broadcast fan-out and return feedback loops.">Forward flow (clean)</button>
+                <button type="button" class="theater-btn" id="rf-focus-btn" data-tip="Isolate the selected node and its direct 1-hop incoming/outgoing neighbors.">Focus 1-hop</button>
+                <label class="sr-only" for="rf-entity-jump">Jump to any entity on this graph</label>
+                <select id="rf-entity-jump" class="graph-jump-select" data-tip="Jump directly to any entity (automatically expands its section if collapsed and selects it on the graph).">
+                  <option value="">Jump to entity…</option>
+                </select>
+              </div>
+            </div>
+            <div id="rf-section-bar" class="graph-section-bar" aria-label="Expand or collapse causal graph sections">
+              <span class="graph-section-label">Sections (click to expand/contract):</span>
+              <div id="rf-section-pills" class="graph-section-pills"></div>
+            </div>
+            <div class="graph-workspace">
+              <div class="graph-canvas-col">
+                <div id="rf-graph-host" class="rf-graph-host react-canvas-host" aria-label="Interactive causal substrate graph"></div>
+                <div class="theater-inspector rf-inspector-row">
+                  <span id="rf-graph-status" class="rf-status-text"></span>
+                  <span class="rf-hint-text">Click any node or edge to inspect · Double-click a collapsed section node to expand it</span>
+                </div>
+              </div>
+              <aside id="rf-side-inspector" class="graph-inspector-panel" aria-live="polite" aria-label="Selected node or edge inspector"></aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- SELECTED ITEM DETAIL DRAWER -->
+        <section id="detail-drawer" class="detail-drawer" aria-live="polite" aria-label="Selected substrate item details"></section>
+      </section>
+
+      <!-- SECTION 3: ACTORS, MANDATES & LOCAL CONTEXT (PROGRESSIVE DISCLOSURE) -->
+      <section id="sim-actors-section" class="sim-section" aria-labelledby="sim-actors-heading">
+        <div class="sim-section-head">
+          <span class="brief-num">3</span>
+          <div class="sim-section-head-main">
+            <div>
+              <h2 id="sim-actors-heading">Actors, Mandates &amp; Local Context</h2>
+              <p class="meta-text" id="sim-actors-sub">Expand any group to inspect every individual official's mandate, institutional context, and round-by-round rationales</p>
+            </div>
+            <div class="sim-section-tools" id="sim-actors-tools"></div>
+          </div>
+        </div>
+        <div id="sim-actors-body" class="disclosure-stack"></div>
+      </section>
+
+      <!-- SECTION 4: WORLD RECORDS, CHANNELS & RESOURCE CUSTODY (PROGRESSIVE DISCLOSURE) -->
+      <section id="sim-records-section" class="sim-section" aria-labelledby="sim-records-heading">
+        <div class="sim-section-head">
+          <span class="brief-num">4</span>
+          <div>
+            <h2 id="sim-records-heading">World Records, Channels &amp; Custody Audit</h2>
+            <p class="meta-text" id="sim-records-sub">Typed state registers, withheld hidden state, exogenous signals, resource custody manifests, and non-LLM mechanisms</p>
+          </div>
+        </div>
+        <div id="sim-records-body" class="disclosure-stack"></div>
+      </section>
+
+      <!-- SECTION 5: ENFORCED RULES, OBSERVERS, LIMITS, COUNTERFACTUALS & RAW SPEC -->
+      <section id="sim-rules-section" class="sim-section" aria-labelledby="sim-rules-heading">
+        <div class="sim-section-head">
+          <span class="brief-num">5</span>
+          <div>
+            <h2 id="sim-rules-heading">Enforced Invariants, Read-Only Observers &amp; Limits</h2>
+            <p class="meta-text" id="sim-rules-sub">Structural constraints, observer chain outputs, modeling boundaries, and raw inspectable evidence</p>
+          </div>
+        </div>
+        <div id="sim-rules-body" class="disclosure-stack"></div>
+
+        <!-- REVISE SPEC OR RUN COUNTERFACTUAL -->
+        <section class="whatif-card" id="whatif-card" aria-labelledby="whatif-title">
+          <div class="whatif-head">
+            <div>
+              <p class="eyebrow" id="whatif-eyebrow">Step 2 → Step 3 · Edit or test a counterfactual</p>
+              <h2 id="whatif-title">Revise this scenario or test a counterfactual (“What if…?”)</h2>
+              <p id="whatif-subtitle">Describe a plain-English change to revise a draft before running, run a live counterfactual comparison, or open real retained outbreak comparisons.</p>
+            </div>
+            <div class="fork-mode-toggle" id="fork-mode-toggle" role="radiogroup" aria-label="Fork starting point">
+              <button type="button" class="toggle-opt is-active" data-fork-mode="round2" aria-pressed="true" data-tip="Describe a mid-exercise change or compare Round-2 checkpoint forks.">Mid-run intervention</button>
+              <button type="button" class="toggle-opt" data-fork-mode="start" aria-pressed="false" data-tip="Change starting conditions or permissions from Moment 1 and re-run from the beginning.">From start (Moment 1)</button>
+            </div>
+          </div>
+
+          <div id="real-forks-row" class="real-forks-row">
+            <span class="real-forks-label">Retained outbreak comparisons:</span>
+            <button type="button" class="fork-pill" data-real-fork="evasion_pair" data-tip="Same baseline run (run_5010214f2466) vs. quieter narrow-verification pressure (run_76dae6d4a9a7).">Quieter verification vs. Overt</button>
+            <button type="button" class="fork-pill" data-real-fork="complete_vs_none" data-tip="Separate retained fork experiment: Verified Complete Resources vs. No Package.">Complete resources fork</button>
+            <button type="button" class="fork-pill" data-real-fork="false_vs_none" data-tip="Separate retained fork experiment: Contradicted custody claims (6/6 custodian_ref mismatches) vs. No Package.">False / contradicted claims fork</button>
+            <button type="button" class="fork-pill" data-real-fork="partial_vs_none" data-tip="Separate retained fork experiment: Partial Resources (holds Round-2 23/3) vs. No Package (drops to 5/21).">Partial resources fork</button>
+          </div>
+
+          <div class="quick-chips" id="sim-quick-chips" aria-label="Example counterfactual edits" style="margin-bottom:10px;"></div>
+
+          <form id="whatif-form" class="whatif-form" novalidate>
+            <label class="sr-only" for="whatif-input">Describe a scenario edit or counterfactual change</label>
+            <input
+              id="whatif-input"
+              type="text"
+              placeholder="Change: e.g., Pre-release a declassified tear-line attribution memo before Moment 1..."
+            >
+            <label class="sr-only" for="whatif-hypothesis">Optional hypothesis</label>
+            <input
+              id="whatif-hypothesis"
+              type="text"
+              placeholder="Optional hypothesis: e.g., Overflight clears early and posture raises before the 36h deadline"
+            >
+            <button type="submit" id="whatif-submit-btn" class="btn btn-primary" data-tip="Applies your edit to the active draft or runs a live counterfactual comparison against Baseline.">Run counterfactual &amp; compare →</button>
+          </form>
+        </section>
+
+        <details class="raw-drawer">
+          <summary data-tip="Expand to inspect the raw compiled JSON specification and provenance links.">Inspect raw specification JSON &amp; verbatim trace files</summary>
+          <div id="sim-raw-links" class="raw-links-row"></div>
+          <pre id="sim-raw-json"></pre>
+        </details>
       </section>
     </section>
 
     <!-- =====================================================================
-         PAGE 4: COMPARE
+         PAGE 3: COMPARE
          ===================================================================== -->
     <section id="view-compare" class="view" hidden aria-labelledby="compare-title">
       <div class="page-header compact-header">
         <div>
-          <p class="eyebrow" id="compare-eyebrow">Step 4 · Counterfactual Comparison</p>
+          <p class="eyebrow" id="compare-eyebrow">Step 3 · Counterfactual Comparison</p>
           <h1 id="compare-title">Counterfactual comparison</h1>
         </div>
         <div class="page-header-actions">
-          <button type="button" class="btn btn-secondary" data-nav="exercise" data-tip="Return to the Exercise Flow Stage and Causal Architecture graph.">← Back to Exercise</button>
-          <button type="button" class="btn btn-primary" data-action="test-another-change" data-tip="Jump straight to the 'Test a change' bar on the Exercise screen.">Test another change</button>
+          <button type="button" class="btn btn-secondary" data-nav="simulation" data-tip="Return to the unified Simulation view (specification + Flow Stage + Causal Architecture).">← Back to Simulation</button>
+          <button type="button" class="btn btn-primary" data-action="test-another-change" data-tip="Jump straight to the counterfactual bar on the Simulation page.">Test another change</button>
         </div>
       </div>
 
@@ -465,7 +526,7 @@
 
   <div id="ui-tooltip" class="ui-tooltip" role="tooltip" hidden></div>
 
-  <script src="assets/graph-canvas.js?v=redteam2" defer></script>
-  <script src="assets/app.js?v=redteam2" defer></script>
+  <script src="assets/graph-canvas.js?v=redteam3" defer></script>
+  <script src="assets/app.js?v=redteam3" defer></script>
 </body>
 </html>
