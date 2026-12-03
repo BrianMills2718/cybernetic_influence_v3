@@ -84,7 +84,24 @@ def main() -> int:
         }
         if args.chromium:
             launch_options["executable_path"] = args.chromium
-        browser = pw.chromium.launch(**launch_options)  # type: ignore[arg-type]
+        try:
+            browser = pw.chromium.launch(**launch_options)  # type: ignore[arg-type]
+        except Exception:
+            if args.chromium:
+                raise
+            from pathlib import Path
+
+            candidates = sorted(
+                Path.home().glob(".cache/ms-playwright/chromium-*/chrome-linux64/chrome"),
+                reverse=True,
+            ) + sorted(
+                Path.home().glob(".cache/ms-playwright/chromium-*/chrome-linux/chrome"),
+                reverse=True,
+            )
+            if not candidates:
+                raise
+            launch_options["executable_path"] = str(candidates[0])
+            browser = pw.chromium.launch(**launch_options)  # type: ignore[arg-type]
         for width in widths:
             page = browser.new_page(viewport={"width": width, "height": 900})
             for view, selectors in SURFACES.items():

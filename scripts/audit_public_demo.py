@@ -33,7 +33,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PYTHON = REPO / ".venv" / "bin" / "python"
-DEFAULT_PAGE_URL = "https://brian-mac-mini.tail9c321e.ts.net/waltzman/"
+DEFAULT_PAGE_URL = "https://brianmills.dev/waltzman/"
 
 
 def log(message: str) -> None:
