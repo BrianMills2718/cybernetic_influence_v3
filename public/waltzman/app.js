@@ -836,6 +836,8 @@ async function liveReviseActiveDraft(editText) {
   state.api.busy = true;
   try {
     const draftId = state.activeDraft.draft_id;
+    const { data: latestDraft } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}`);
+    if (latestDraft) state.activeDraft = latestDraft;
     const rev = Number(state.activeDraft.revision || 0);
     showLiveProgress('Applying plain-English revision…', `Updating draft ${draftId} from revision ${rev} with ${model} (${thinking}) (~1–2 min).`);
     const resp = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}/messages`, {
@@ -868,14 +870,20 @@ async function liveReviseActiveDraft(editText) {
 
 async function liveApproveAndRunDraft(draftDoc) {
   const draftId = draftDoc.draft_id;
-  const rev = Number(draftDoc.revision || 0);
+  let currentDraft = draftDoc;
+  const rev = Number(currentDraft.revision || 0);
   const runThinking = state.api.selectedRunThinking || 'low';
-  if (draftDoc.status !== 'approved') {
+  if (currentDraft.status !== 'approved') {
     showLiveProgress('Approving compiled scenario…', `Locking revision ${rev} for live execution.`);
-    await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}/approve`, {
+    const { data: approved } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}/approve`, {
       method: 'POST',
       body: JSON.stringify({ expected_revision: rev }),
     });
+    if (approved && approved.revision !== undefined) {
+      currentDraft = approved;
+      state.activeDraft = approved;
+      if (state.chat.draftId === draftId) state.chat.revision = Number(approved.revision);
+    }
   }
   showLiveProgress('Starting live simulation…', `Running independent actor calls and adjudication on ${state.api.liveModel} (${runThinking} thinking, ~2 min).`);
   const resp = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}/runs`, {
@@ -925,7 +933,7 @@ async function liveRunCounterfactual(changeText, hypothesisText) {
     await liveReviseActiveDraft(changeText);
     return;
   }
-  if (!state.api.liveReady || !state.activeDraft || !state.activeLiveRun) {
+  if (!state.api.liveReady || !state.activeLiveRun) {
     createQueuedCustomVariant(changeText, hypothesisText);
     return;
   }
@@ -934,8 +942,14 @@ async function liveRunCounterfactual(changeText, hypothesisText) {
   state.api.busy = true;
   try {
     const baseRun = state.activeLiveRun;
-    const draftId = state.activeDraft.draft_id;
-    const rev = Number(state.activeDraft.revision || 0);
+    const draftId = state.activeDraft?.draft_id || baseRun?.authoring?.draft_id;
+    if (!draftId) {
+      throw new Error('This retained server run does not have an editable authoring draft attached.');
+    }
+    const { data: latestDraft } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}`);
+    if (!latestDraft) throw new Error(`Could not load draft ${draftId} for counterfactual revision.`);
+    state.activeDraft = latestDraft;
+    const rev = Number(latestDraft.revision || 0);
     showLiveProgress('Step 1/2 · Compiling counterfactual edit…', `Revising ${draftId} (rev ${rev} → ${rev + 1}) with "${changeText}" (~1–2 min).`);
     const resp = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}/messages`, {
       method: 'POST',
@@ -953,6 +967,7 @@ async function liveRunCounterfactual(changeText, hypothesisText) {
     }
     const { data: cfDraft } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}`);
     state.activeDraft = cfDraft;
+    if (state.chat.draftId === draftId) state.chat.revision = Number(cfDraft.revision || rev + 1);
     showLiveProgress('Step 2/2 · Running counterfactual live…', `Executing counterfactual revision ${cfDraft.revision} on ${state.api.liveModel} (~2 min).`);
     const cfRun = await liveApproveAndRunDraft(cfDraft);
 
@@ -2461,6 +2476,7 @@ function updateGraphToolbarControls(proj) {
 
   const presetHost = $('#rf-preset-pills');
   if (presetHost) {
+    presetHost.hidden = false;
     const presets = isCausal
       ? [
           { id: 'overview', label: 'Overview (9)', tip: 'Clean 9-node Causal Architecture: Non-LLM Rules expanded; 4 pressure sources, 5 actor networks, and 3 read-only CSO observers collapsed.' },
@@ -2978,6 +2994,28 @@ function extractLiveRecords(run) {
     .map((n) => ({ id: n.id, kind: n.kind || 'record', label: n.label || humanizeId(n.id), state: n.state, hiddenKeys: [] }));
 }
 
+function formatLiveValue(val, maxLen = 180) {
+  if (val === null || val === undefined) return '—';
+  let text = '';
+  if (typeof val === 'string') {
+    text = val;
+  } else if (typeof val === 'number' || typeof val === 'boolean') {
+    text = String(val);
+  } else if (Array.isArray(val)) {
+    text = val.map((item) => formatLiveValue(item, 80)).join(', ');
+  } else if (typeof val === 'object') {
+    const pairs = Object.entries(val)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .slice(0, 4)
+      .map(([k, v]) => `${humanizeId(k)}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
+    text = pairs.length ? pairs.join(' · ') : JSON.stringify(val);
+  } else {
+    text = String(val);
+  }
+  if (maxLen && text.length > maxLen) return `${text.slice(0, maxLen - 1)}…`;
+  return text;
+}
+
 function cleanLiveNodeDescription(desc) {
   if (typeof desc !== 'string') return '';
   const trimmed = desc.trim();
@@ -3090,7 +3128,7 @@ function renderLiveFlowStage() {
         <strong>${esc(r.label)}</strong>
         <small><code>${esc(r.id)}</code>${r.hiddenKeys.length ? ` · ${r.hiddenKeys.length} withheld hidden keys` : ''}</small>
         <div class="live-kv-list">
-          ${entries.map(([k, v]) => `<div class="live-kv-row"><span>${esc(humanizeId(k))}</span><strong>${esc(String(v).slice(0, 46))}</strong></div>`).join('')}
+          ${entries.map(([k, v]) => `<div class="live-kv-row"><span>${esc(humanizeId(k))}</span><strong>${esc(formatLiveValue(v, 54))}</strong></div>`).join('')}
         </div>
       </button>`;
   };
@@ -3157,7 +3195,7 @@ function renderLiveDetailDrawer() {
       <div class="drawer-box">
         <h3>Committed Final State</h3>
         ${Object.entries(rec.state || {})
-          .map(([k, v]) => `<p style="margin-bottom:6px;"><strong>${esc(humanizeId(k))}:</strong> ${esc(typeof v === 'object' ? JSON.stringify(v) : String(v))}</p>`)
+          .map(([k, v]) => `<p style="margin-bottom:6px;"><strong>${esc(humanizeId(k))}:</strong> ${esc(formatLiveValue(v, 360))}</p>`)
           .join('')}
       </div>`;
     return;
@@ -3203,7 +3241,10 @@ function renderLiveGraph() {
   const edgeBtn = $('#rf-edge-layer-btn');
   if (edgeBtn) edgeBtn.hidden = true;
   const presetHost = $('#rf-preset-pills');
-  if (presetHost) presetHost.innerHTML = '';
+  if (presetHost) {
+    presetHost.innerHTML = '';
+    presetHost.hidden = true;
+  }
 
   const rawNodes = (graphSource.nodes || []).map((n) => {
     const cleanDesc = cleanLiveNodeDescription(n.description || '');
@@ -3265,9 +3306,14 @@ function renderLiveGraph() {
     if (ed) focusEvent = { focus_ids: [ed.source, ed.target], focus_edges: [ed.id], boundary_ids: [] };
   }
 
+  const graphTitle = run?.headline || run?.authoring?.title || state.activeDraft?.proposal?.scenario?.title || 'Compiled Draft';
+  const graphSubtitle = run
+    ? `${edges.length} configured routes · ${run.model_calls || 0} live calls`
+    : `${edges.length} configured routes · compiled preview (not yet run)`;
+
   window.CyberneticGraph.render(host, {
-    title: `${run.headline || 'Live Run'} · ${nodes.length} entities`,
-    subtitle: `${edges.length} configured routes · ${run.model_calls || 0} live calls`,
+    title: `${graphTitle} · ${nodes.length} entities`,
+    subtitle: graphSubtitle,
     nodes,
     edges,
     boundaries: [],
@@ -3342,11 +3388,11 @@ function renderLiveGraph() {
       ${
         rec
           ? `<div class="gi-box"><h4>Final Record State</h4>${Object.entries(rec.state || {})
-              .map(([k, v]) => `<p style="margin-bottom:4px;"><strong>${esc(humanizeId(k))}:</strong> ${esc(typeof v === 'object' ? JSON.stringify(v) : String(v))}</p>`)
+              .map(([k, v]) => `<p style="margin-bottom:4px;"><strong>${esc(humanizeId(k))}:</strong> ${esc(formatLiveValue(v, 240))}</p>`)
               .join('')}</div>`
           : draftRec
             ? `<div class="gi-box"><h4>Compiled Record State</h4>${(draftRec.public_state || [])
-                .map((kv) => `<p style="margin-bottom:4px;"><strong>${esc(humanizeId(kv.key))}:</strong> ${esc(String(kv.value))}</p>`)
+                .map((kv) => `<p style="margin-bottom:4px;"><strong>${esc(humanizeId(kv.key))}:</strong> ${esc(formatLiveValue(kv.value, 240))}</p>`)
                 .join('')}${(draftRec.hidden_state || []).length ? `<p style="margin-top:6px;color:#fdba74;"><strong>Withheld hidden keys (${draftRec.hidden_state.length}):</strong> ${esc(draftRec.hidden_state.map((h) => h.key).join(', '))}</p>` : ''}</div>`
             : `<div class="gi-box"><h4>Details</h4><p>${esc(node.description || 'Compiled entity.')}</p></div>`
       }`;
@@ -3475,11 +3521,17 @@ function toggleSimModeLayout(isLive) {
   const ch1 = $('#sim-chapter-faultlines');
   const ch2 = $('#sim-chapter-experiments');
   const stageNum = $('#sim-stage-num');
+  const stageSub = $('#sim-stage-sub');
   const jumpBar = $('#sim-jump-bar');
 
   if (ch1) ch1.hidden = isLive;
   if (ch2) ch2.hidden = isLive;
   if (stageNum) stageNum.textContent = isLive ? '5' : '7';
+  if (stageSub) {
+    stageSub.textContent = isLive
+      ? 'Inspect canonical world records, independent actor actions moment-by-moment, or click any node and edge on the Causal Architecture graph'
+      : 'Replay all 26 officials, 78 messages, and deterministic gate checks round-by-round, or click any node and edge on the Causal Architecture graph';
+  }
 
   if (jumpBar) {
     jumpBar.innerHTML = isLive
@@ -3629,7 +3681,11 @@ function renderLiveOrDraftSimulation() {
             <details class="disclosure-card sim-actor-group">
               <summary data-tip="Expand to inspect ${esc(p.label)}'s full 8-dimension behavioral profile, private memories, and executed rationales.">
                 <span><strong>${esc(p.label)}</strong> <span class="meta-text">· ${esc(p.position || '')}</span></span>
-                <span class="tag tag-blue">${liveTraces.length ? `${liveTraces.length} live turns` : `${(p.memories || []).length} memories`}</span>
+                <span class="tag tag-blue">${
+                  liveTraces.length
+                    ? `${liveTraces.length} live ${liveTraces.length === 1 ? 'turn' : 'turns'}`
+                    : `${(p.memories || []).length} ${(p.memories || []).length === 1 ? 'memory' : 'memories'}`
+                }</span>
               </summary>
               <div class="disclosure-body">
                 <p class="official-mandate"><strong>Disposition:</strong> ${esc(p.disposition || '')}</p>
@@ -3704,8 +3760,8 @@ function renderLiveOrDraftSimulation() {
           <div class="disclosure-body">
             <p class="meta-text" style="margin:0 0 8px;"><strong>Visible to:</strong> ${vis.length ? vis.map((v) => `<code>${esc(v)}</code>`).join(', ') : 'Restricted / no direct reader'}</p>
             <div class="kv-grid">
-              ${pub.map((kv) => `<div class="kv-chip"><strong>Public · ${esc(humanizeId(kv.key))}</strong>${esc(String(kv.value))}</div>`).join('')}
-              ${hid.map((kv) => `<div class="kv-chip is-hidden"><strong>Withheld Hidden · ${esc(humanizeId(kv.key))}</strong>${esc(String(kv.value))}</div>`).join('')}
+              ${pub.map((kv) => `<div class="kv-chip"><strong>Public · ${esc(humanizeId(kv.key))}</strong>${esc(formatLiveValue(kv.value, 220))}</div>`).join('')}
+              ${hid.map((kv) => `<div class="kv-chip is-hidden"><strong>Withheld Hidden · ${esc(humanizeId(kv.key))}</strong>${esc(formatLiveValue(kv.value, 220))}</div>`).join('')}
             </div>
             ${
               liveRec
@@ -3714,7 +3770,7 @@ function renderLiveOrDraftSimulation() {
                     <div class="nested-disclosure-body">
                       <div class="kv-grid">
                         ${Object.entries(liveRec.state || {})
-                          .map(([k, v]) => `<div class="kv-chip"><strong>${esc(humanizeId(k))}</strong>${esc(typeof v === 'object' ? JSON.stringify(v) : String(v))}</div>`)
+                          .map(([k, v]) => `<div class="kv-chip"><strong>${esc(humanizeId(k))}</strong>${esc(formatLiveValue(v, 220))}</div>`)
                           .join('')}
                       </div>
                     </div>
@@ -4852,6 +4908,9 @@ function renderLiveComparison(cmp) {
     <span class="tag tag-grey">${esc(cmp.baseRun.run_id)} vs. ${esc(cmp.cfRun.run_id)}</span>
     ${cmp.hypothesis ? `<span class="tag tag-orange">Hypothesis: ${esc(cmp.hypothesis)}</span>` : ''}`;
   $('#compare-diff-text').innerHTML = `
+    <div style="padding:10px 12px;border-radius:10px;border:1px solid ${diffs.length ? 'rgba(37,99,235,0.35)' : 'var(--border)'};background:${diffs.length ? 'rgba(37,99,235,0.06)' : 'var(--surface-soft)'};margin-bottom:8px;">
+      <strong>Result:</strong> ${diffs.length ? `${diffs.length} canonical world-record field${diffs.length === 1 ? '' : 's'} diverged between Baseline and Counterfactual.` : 'No canonical world-record fields diverged between Baseline and Counterfactual.'}
+    </div>
     <p><strong>What changed:</strong> ${esc(cmp.changeText)}</p>`;
 
   const renderLiveSide = (el, label, run) => {
@@ -4887,8 +4946,8 @@ function renderLiveComparison(cmp) {
           <tr>
             <td><strong>${esc(d.recordLabel)}</strong><br><code>${esc(d.recordId)}</code></td>
             <td><code>${esc(d.field)}</code></td>
-            <td>${esc(String(d.baseVal ?? '—').slice(0, 180))}</td>
-            <td><strong>${esc(String(d.cfVal ?? '—').slice(0, 180))}</strong></td>
+            <td>${esc(formatLiveValue(d.baseVal, 200))}</td>
+            <td><strong>${esc(formatLiveValue(d.cfVal, 200))}</strong></td>
           </tr>`,
         )
         .join('')
@@ -4898,33 +4957,44 @@ function renderLiveComparison(cmp) {
   const actorPanel = $('.actor-diff-panel');
   actorPanel.hidden = false;
   $('#compare-actor-filters').innerHTML = '';
+  $('#actor-diff-title').textContent = 'Actor-by-actor live reasoning diff';
 
-  const baseActors = extractLiveActorTracesForMoment(cmp.baseRun, 1).length
-    ? extractLiveActorTracesForMoment(cmp.baseRun, 1)
-    : extractLiveActorTracesForMoment(cmp.baseRun, 0);
-  const cfActors = extractLiveActorTracesForMoment(cmp.cfRun, 1).length
-    ? extractLiveActorTracesForMoment(cmp.cfRun, 1)
-    : extractLiveActorTracesForMoment(cmp.cfRun, 0);
+  const maxMoments = Math.max((cmp.baseRun.moments || []).length, (cmp.cfRun.moments || []).length, 1);
+  let chosenMomentIdx = maxMoments - 1;
+  for (let i = maxMoments - 1; i >= 0; i -= 1) {
+    if (extractLiveActorTracesForMoment(cmp.baseRun, i).length || extractLiveActorTracesForMoment(cmp.cfRun, i).length) {
+      chosenMomentIdx = i;
+      break;
+    }
+  }
+  const baseActors = extractLiveActorTracesForMoment(cmp.baseRun, chosenMomentIdx);
+  const cfActors = extractLiveActorTracesForMoment(cmp.cfRun, chosenMomentIdx);
+  const baseByActor = new Map(baseActors.map((a) => [a.actorId, a]));
   const cfByActor = new Map(cfActors.map((a) => [a.actorId, a]));
+  const allActorIds = [...new Set([...baseByActor.keys(), ...cfByActor.keys()])];
 
-  $('#actor-diff-summary').textContent = 'Side-by-side actor actions and rationales from the pivotal decision moment.';
-  $('#compare-actor-list').innerHTML = baseActors
-    .map((ba) => {
-      const ca = cfByActor.get(ba.actorId) || {};
+  $('#actor-diff-summary').textContent = `Side-by-side actor actions and rationales from Moment ${chosenMomentIdx + 1} (${allActorIds.length} independent actors).`;
+  $('#compare-actor-list').innerHTML = allActorIds
+    .map((aid) => {
+      const ba = baseByActor.get(aid) || {};
+      const ca = cfByActor.get(aid) || {};
+      const baseText = ba.action || ba.rationale || '(no action recorded)';
+      const cfText = ca.action || ca.rationale || '(no action recorded)';
+      const shifted = baseText !== cfText;
       return `
-        <article class="actor-diff-card is-shifted">
+        <article class="actor-diff-card ${shifted ? 'is-shifted' : ''}">
           <div class="actor-diff-head">
-            <h3>${esc(humanizeId(ba.actorId))}</h3>
-            <span class="tag tag-blue">Live trace diff</span>
+            <h3>${esc(humanizeId(aid))}</h3>
+            <span class="tag ${shifted ? 'tag-blue' : 'tag-grey'}">${shifted ? 'Action shifted' : 'Same action'}</span>
           </div>
           <div class="actor-diff-quotes">
             <div class="quote-box">
-              <div class="quote-box-label"><span>Baseline</span></div>
-              <p>${esc(ba.action || ba.rationale || '')}</p>
+              <div class="quote-box-label"><span>Baseline · Moment ${chosenMomentIdx + 1}</span></div>
+              <p>${esc(baseText)}</p>
             </div>
             <div class="quote-box">
-              <div class="quote-box-label"><span>Counterfactual</span></div>
-              <p>${esc(ca.action || ca.rationale || '')}</p>
+              <div class="quote-box-label"><span>Counterfactual · Moment ${chosenMomentIdx + 1}</span></div>
+              <p>${esc(cfText)}</p>
             </div>
           </div>
         </article>`;
