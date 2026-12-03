@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Red-Team Coordination Lab · Generalized Substrate Preview</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./graph-canvas.css">
+  <link rel="stylesheet" href="./redteam.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" data-nav="start" data-tip="Return to the Start screen with the prompt box and starter exercises.">
+        <span class="brand-mark" aria-hidden="true">RT</span>
+        <span class="brand-text">
+          <strong>Red-Team Coordination Lab</strong>
+          <small>Generalized Coordination Substrate · UX Preview</small>
+        </span>
+      </button>
+
+      <nav class="step-nav" aria-label="Exercise workflow">
+        <button type="button" class="step-tab is-active" data-nav="start" data-tip="Describe a new scenario in plain English or open a ready-made starter exercise.">
+          <span class="step-num">1</span><span>Start</span>
+        </button>
+        <button type="button" class="step-tab" data-nav="setup" data-tip="Review and edit the actors, pressures, exact approval gate, and assumptions before running.">
+          <span class="step-num">2</span><span>Setup</span>
+        </button>
+        <button type="button" class="step-tab" data-nav="exercise" data-tip="Read the 10-second story, scrub the real 26-official Substrate Flow Stage and message trails, and inspect details on click.">
+          <span class="step-num">3</span><span>Exercise</span>
+        </button>
+        <button type="button" class="step-tab" data-nav="compare" data-tip="Compare Baseline vs. Variant with exact provenance, resource custody audits, approval thresholds, and actor quote diffs.">
+          <span class="step-num">4</span><span>Compare</span>
+        </button>
+      </nav>
+
+      <div class="mode-badge" role="status" tabindex="0" data-tip="All outbreak stances (26 officials × 3 rounds), 78 coordination messages, and custody audits come directly from retained V3 JSONs. Custom NL authoring is preview-only until wired to live execution.">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span>Preview · Real V3 Data + Mock NL Edits</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+    <div id="load-banner" class="banner" hidden role="alert"></div>
+
+    <!-- =====================================================================
+         PAGE 1: START
+         ===================================================================== -->
+    <section id="view-start" class="view is-active" aria-labelledby="start-title">
+      <div class="start-hero">
+        <div class="start-head">
+          <p class="eyebrow">Interactive Red-Teaming · Generalized Coordination Substrate</p>
+          <h1 id="start-title">Describe a coordination situation, inspect what actually flowed, and red-team counterfactuals.</h1>
+          <p class="lead">Built around a general 5-part substrate (actor groups, channels, world constraints, decision gate, read-only observers). Start from your own scenario or inspect the retained 26-official outbreak run.</p>
+        </div>
+
+        <form id="start-form" class="prompt-card" novalidate>
+          <label for="start-prompt" class="prompt-label">What situation do you want to red-team?</label>
+          <textarea
+            id="start-prompt"
+            rows="3"
+            placeholder="Example: Four countries weigh a joint bio-surveillance compact while technical, legal, logistics, and community concerns arrive through separate channels..."
+          ></textarea>
+          <div class="prompt-actions">
+            <button
+              type="submit"
+              id="start-build-btn"
+              class="btn btn-primary"
+              data-tip="Turns your description into an editable 4-card scenario brief on the Setup screen (preview draft — no live model called yet)."
+            >
+              Build scenario →
+            </button>
+            <span class="prompt-hint" id="start-form-hint">Generates an editable brief first — nothing runs until you review it.</span>
+          </div>
+        </form>
+      </div>
+
+      <section class="starter-section" aria-labelledby="starters-title">
+        <div class="section-head">
+          <h2 id="starters-title">Ready-to-use starter exercises</h2>
+          <p>Open the retained 26-official outbreak substrate (all 78 real coordination messages + 3 rounds of stances), or load another starter prompt into Setup.</p>
+        </div>
+        <div class="starter-grid">
+          <article class="starter-card is-featured">
+            <div class="starter-meta">
+              <span class="tag tag-blue">Retained V3 substrate</span>
+              <span class="meta-text">26 officials · 78 messages · 40 entities</span>
+            </div>
+            <h3>Cross-Border Outbreak Compact</h3>
+            <p>The scenario from <em>From Minds to Coordination</em>: 4 countries and a regional network decide whether to activate an early-warning compact under local pressures, audited custody records, and read-only CSO observers.</p>
+            <div class="starter-actions">
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-action="open-outbreak-exercise"
+                data-tip="Open the 10-second story, real 26-official Substrate Flow Stage, message trails, and interactive Causal Graph."
+              >
+                Open visual stage →
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-action="open-outbreak-setup"
+                data-tip="Inspect the 4-card scenario brief (exact approval gate, actors, channels, assumptions) before viewing results."
+              >
+                Inspect setup
+              </button>
+            </div>
+          </article>
+
+          <article class="starter-card">
+            <div class="starter-meta">
+              <span class="tag tag-grey">Starter prompt</span>
+              <span class="meta-text">Interagency intelligence</span>
+            </div>
+            <h3>Conflicting Intelligence Warning</h3>
+            <p>Defense, diplomatic, and intelligence offices hold different pieces of an adversary warning with different thresholds for escalation and attribution.</p>
+            <div class="starter-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-starter="intel"
+                data-tip="Loads this scenario into the 4-card Setup screen so you can inspect and revise its actors and pressures."
+              >
+                Load into Setup →
+              </button>
+            </div>
+          </article>
+
+          <article class="starter-card">
+            <div class="starter-meta">
+              <span class="tag tag-grey">Starter prompt</span>
+              <span class="meta-text">Logistics &amp; infrastructure</span>
+            </div>
+            <h3>Relief-Port Coordination Under Friction</h3>
+            <p>Port operations, transport, bridge inspectors, and aid allocators must move finite cargo before nightfall while receiving conflicting route-safety claims.</p>
+            <div class="starter-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-starter="port"
+                data-tip="Loads this scenario into the 4-card Setup screen so you can inspect and revise its actors and pressures."
+              >
+                Load into Setup →
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="saved-section" aria-labelledby="saved-title">
+        <div class="section-head-inline">
+          <h2 id="saved-title">Saved exercises &amp; forks</h2>
+          <span class="meta-text" id="saved-count">2 exercises</span>
+        </div>
+        <div id="saved-list" class="saved-list"></div>
+      </section>
+    </section>
+
+    <!-- =====================================================================
+         PAGE 2: SETUP
+         ===================================================================== -->
+    <section id="view-setup" class="view" hidden aria-labelledby="setup-title">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow" id="setup-kicker">Step 2 · Editable Scenario Brief</p>
+          <h1 id="setup-title">Cross-Border Outbreak Compact</h1>
+          <p class="lead" id="setup-summary"></p>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="start" data-tip="Go back to Start to choose a different scenario or write a new prompt.">← Back to Start</button>
+          <button type="button" id="setup-run-top" class="btn btn-primary" data-action="run-from-setup" data-tip="Open the Exercise screen for this scenario.">Open exercise →</button>
+        </div>
+      </div>
+
+      <div id="setup-revision-log" class="revision-strip" hidden></div>
+
+      <div class="setup-grid">
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">1</span>
+            <div>
+              <h2>The Decision &amp; Exact Gate</h2>
+              <p>What the group is deciding and the numeric pass/fail thresholds</p>
+            </div>
+          </header>
+          <div id="setup-decision-body" class="brief-body"></div>
+        </article>
+
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">2</span>
+            <div>
+              <h2>Actor Groups &amp; Local Context</h2>
+              <p>Analytical boundaries (do not act) over concrete individual roles</p>
+            </div>
+          </header>
+          <div id="setup-actors-body" class="brief-body"></div>
+        </article>
+
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">3</span>
+            <div>
+              <h2>Pressures &amp; Channels</h2>
+              <p>Bounded external signals entering by round</p>
+            </div>
+          </header>
+          <div id="setup-pressures-body" class="brief-body"></div>
+        </article>
+
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">4</span>
+            <div>
+              <h2>Explicit Assumptions &amp; Limits</h2>
+              <p>Structural rules and what this simulation does not claim</p>
+            </div>
+          </header>
+          <div id="setup-assumptions-body" class="brief-body"></div>
+        </article>
+      </div>
+
+      <form id="setup-edit-form" class="edit-bar" novalidate>
+        <div class="edit-bar-head">
+          <label for="setup-edit-input"><strong>Change anything in plain English before running</strong></label>
+          <div class="quick-chips" aria-label="Example setup edits">
+            <button type="button" class="chip" data-action="open-evasion-compare" data-tip="Opens the real retained quieter-verification run (run_76dae6d4a9a7) side-by-side against the baseline in Compare.">Open real narrow-verification run →</button>
+            <button type="button" class="chip" data-setup-chip="Pre-issue a written cross-border data custody and audit protocol before Round 1." data-tip="Inserts a sample setup edit adding a written data-custody protocol up front.">Pre-issue custody protocol</button>
+            <button type="button" class="chip" data-setup-chip="Make Country 2 (Borin) hospitals already at 95% surge capacity from Round 1." data-tip="Inserts a sample setup edit tightening Borin's hospital capacity constraint.">Strain Borin hospitals</button>
+          </div>
+        </div>
+        <div class="edit-bar-row">
+          <input
+            id="setup-edit-input"
+            type="text"
+            placeholder="e.g., Make the regional legal lead skeptical after a prior data leak, or remove the community escalation in Round 2..."
+          >
+          <button type="submit" class="btn btn-secondary" data-tip="Records your plain-English revision in the preview setup draft (live re-execution requires API wiring).">Apply edit (preview)</button>
+          <button type="button" class="btn btn-primary" data-action="run-from-setup" data-tip="Open the Exercise screen to inspect the retained run.">Open exercise →</button>
+        </div>
+      </form>
+
+      <details class="raw-drawer">
+        <summary data-tip="Expand to view the underlying JSON structure for audit and verification.">Inspect raw scenario spec (JSON)</summary>
+        <pre id="setup-raw-json"></pre>
+      </details>
+    </section>
+
+    <!-- =====================================================================
+         PAGE 3: EXERCISE (LAYER 1 STORY -> LAYER 2 GENERAL STAGE -> LAYER 3 DRAWER)
+         ===================================================================== -->
+    <section id="view-exercise" class="view" hidden aria-labelledby="exercise-title">
+      <div class="page-header compact-header">
+        <div>
+          <div class="provenance-row" id="exercise-provenance"></div>
+          <h1 id="exercise-title">Cross-Border Outbreak Compact</h1>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="setup" data-tip="Return to the 4-card Setup brief to inspect the exact approval gate and assumptions.">View setup</button>
+          <button type="button" class="btn btn-primary" data-action="jump-to-compare" data-tip="Open the side-by-side counterfactual Compare screen (evasion pair + separate resource-fork experiment).">Compare runs →</button>
+        </div>
+      </div>
+
+      <!-- LAYER 1: 10-SECOND HIGH-LEVEL STORY (ALWAYS VISIBLE AT TOP) -->
+      <section class="story-strip" aria-label="High-level summary of what happened">
+        <div class="story-step" data-story-round="1">
+          <div class="story-step-head">
+            <span class="tag tag-blue">1 · Round 1 (Start)</span>
+            <strong>26/26 support</strong>
+          </div>
+          <p id="story-r1"></p>
+        </div>
+        <div class="story-arrow" aria-hidden="true">→</div>
+        <div class="story-step is-turning" data-story-round="2">
+          <div class="story-step-head">
+            <span class="tag tag-orange">2 · Round 2 (Stall)</span>
+            <strong>6/26 support · Gate failed (&lt;13)</strong>
+          </div>
+          <p id="story-r2"></p>
+        </div>
+        <div class="story-arrow" aria-hidden="true">→</div>
+        <div class="story-step" data-story-round="3">
+          <div class="story-step-head">
+            <span class="tag tag-blue">3 · Round 3 (Recovery)</span>
+            <strong>26/26 support · 25 open requests</strong>
+          </div>
+          <p id="story-r3"></p>
+        </div>
+      </section>
+
+      <!-- LAYER 2: GENERALIZED SUBSTRATE THEATER (3 COMPARABLE VIEWS FOR ITERATION & ABLATION) -->
+      <section class="theater" aria-label="Visual simulation substrate">
+        <div class="theater-bar">
+          <div class="theater-mode-tabs" role="tablist" aria-label="Compare substrate views">
+            <button type="button" role="tab" aria-selected="true" class="theater-tab is-active" data-stage-mode="flow" data-tip="View 1 (Flow Stage): round-driven board showing 4 pressure channels, 5 collapsible country lanes (26 officials + 78 messages), the exact gate, and the CSO loop.">
+              1 · Flow Stage <small>(lanes + messages)</small>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="theater-tab" data-stage-mode="causal" data-tip="View 2 (Causal Architecture): hides the 5 internal software buffers and visually separates Isolated LLM Actors (blue), Non-LLM Enforced Rules (orange), and Read-Only Observers (grey dashed) with plain-English round evidence on click.">
+              2 · Causal Architecture <small>(Rules vs. LLMs)</small>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="theater-tab" data-stage-mode="plumbing" data-tip="View 3 (Engine Plumbing): raw 40-entity case-network.json topology including all 5 internal *_delivery/*_recorder buffer mechanisms and up to 138 raw edges.">
+              3 · Engine Plumbing <small>(40 raw nodes)</small>
+            </button>
+          </div>
+
+          <div class="theater-controls" id="shared-round-controls">
+            <button type="button" class="theater-btn" id="stage-play-btn" data-tip="Auto-advance through Round 1, Round 2, and Round 3 to watch stances and traffic change across the active view.">▶ Play rounds</button>
+            <div class="round-pills" role="group" aria-label="Select simulation round">
+              <button type="button" class="round-pill" data-stage-round="1" data-tip="Round 1: 26/26 support, 23 coordination messages delivered.">R1 · Start</button>
+              <button type="button" class="round-pill is-active" data-stage-round="2" data-tip="Round 2: Alba 3/5, Borin 0/5, Cyrenia 0/5, Darsia 0/5, Regional 3/6; 26 messages delivered.">R2 · Stall</button>
+              <button type="button" class="round-pill" data-stage-round="3" data-tip="Round 3: 26/26 support after compact; 23 messages expired at simulation horizon.">R3 · Recovery</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="view-compare-strip" id="view-compare-strip"></div>
+
+        <!-- MODE 1: GENERALIZED DATA-DRIVEN SUBSTRATE FLOW VIEW -->
+        <div id="stage-flow-pane" class="flow-pane">
+          <div id="flow-canvas" class="flow-canvas"></div>
+        </div>
+
+        <!-- MODES 2 & 3: REACT FLOW GRAPH WORKSPACE (CAUSAL ARCHITECTURE OR ENGINE PLUMBING) -->
+        <div id="stage-graph-pane" class="graph-pane" hidden>
+          <div class="graph-subbar" id="graph-controls">
+            <div class="round-pills" id="rf-preset-pills" role="group" aria-label="Graph preset"></div>
+            <div class="graph-subbar-right">
+              <button type="button" class="theater-btn" id="rf-edge-layer-btn" data-tip="Toggle between clean forward causal routes and all raw edges including peer broadcast fan-out and return feedback loops.">Forward routes only</button>
+              <button type="button" class="theater-btn" id="rf-focus-btn" data-tip="Isolate the selected node and its direct 1-hop incoming/outgoing neighbors to trace local causality without clutter.">Focus 1-hop</button>
+              <label class="sr-only" for="rf-entity-jump">Jump to any entity on this graph</label>
+              <select id="rf-entity-jump" class="graph-jump-select" data-tip="Jump directly to any entity (automatically expands its section if collapsed and selects it on the graph).">
+                <option value="">Jump to entity…</option>
+              </select>
+            </div>
+          </div>
+          <div class="graph-section-bar" aria-label="Expand or collapse causal graph sections">
+            <span class="graph-section-label">Sections (click to expand/contract):</span>
+            <div id="rf-section-pills" class="graph-section-pills"></div>
+          </div>
+          <div class="graph-workspace">
+            <div class="graph-canvas-col">
+              <div id="rf-graph-host" class="rf-graph-host react-canvas-host" aria-label="Interactive causal substrate graph"></div>
+              <div class="theater-inspector rf-inspector-row">
+                <span id="rf-graph-status" class="rf-status-text"></span>
+                <span class="rf-hint-text">Click any node or edge to inspect · Double-click a collapsed section node to expand it</span>
+              </div>
+            </div>
+            <aside id="rf-side-inspector" class="graph-inspector-panel" aria-live="polite" aria-label="Selected node or edge inspector"></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYER 3: PROGRESSIVE-DISCLOSURE DETAIL DRAWER (UPDATES ON CLICKING ANY OFFICIAL, MESSAGE, CHANNEL, OR OBSERVER) -->
+      <section id="detail-drawer" class="detail-drawer" aria-live="polite" aria-label="Selected substrate item details"></section>
+
+      <!-- PROGRESSIVE DISCLOSURE: DEEP DRILL-DOWNS (COLLAPSED BY DEFAULT SO PAGE STAYS SCANNABLE) -->
+      <div class="disclosure-stack">
+        <details class="disclosure-card">
+          <summary data-tip="Expand to inspect the side-by-side Round-2 disagreement between the Regional Legal Lead and Regional Scientific Advisor, plus the core red-team question.">
+            <span><strong>Spotlight: When is a pause a coordination failure?</strong> · Legal Lead (Conditional) vs. Scientific Advisor (Support)</span>
+            <span class="tag tag-blue">Expand</span>
+          </summary>
+          <div class="disclosure-body">
+            <p class="spotlight-question"><strong>Core red-team question:</strong> What would you look for at the next meeting to tell whether the coalition had lost its ability to act together or was using the pause well?</p>
+            <div id="spotlight-pair" class="spotlight-pair"></div>
+          </div>
+        </details>
+
+        <details class="disclosure-card">
+          <summary data-tip="Expand to browse all 26 officials' exact stances, risks, requests, and messages across all 3 rounds from outbreak_decision.state.history.">
+            <span><strong>All 26 officials &amp; 78 coordination messages</strong> · filter by country, stance, or round</span>
+            <span class="tag tag-blue">Expand</span>
+          </summary>
+          <div class="disclosure-body">
+            <div class="filter-row" id="all-actors-filters"></div>
+            <div id="all-actors-grid" class="voices-grid"></div>
+          </div>
+        </details>
+
+        <details class="disclosure-card">
+          <summary data-tip="Expand to inspect the exact non-LLM mechanisms, read-only CSO observer payloads, and explicit retained non-claims.">
+            <span><strong>Substrate mechanisms, read-only CSO chain &amp; non-claims</strong> · 7 mechanisms · 3 observers · 4 limits</span>
+            <span class="tag tag-grey">Expand</span>
+          </summary>
+          <div class="disclosure-body">
+            <div id="observer-chain" class="observer-chain"></div>
+            <h3 style="margin:12px 0 8px;">Exact non-LLM mechanisms in <code>case-network.json</code></h3>
+            <div id="mechanisms-grid" class="mechanisms-grid"></div>
+            <div class="limits-box" style="margin-top:14px;">
+              <h3>What this retained run does not establish</h3>
+              <ul id="exercise-nonclaims"></ul>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- TEST A CHANGE (WHAT IF...?) WITH OPTIONAL HYPOTHESIS -->
+      <section class="whatif-card" aria-labelledby="whatif-title">
+        <div class="whatif-head">
+          <div>
+            <p class="eyebrow">Step 3 → Step 4 · Counterfactual experiment</p>
+            <h2 id="whatif-title">Test a change (“What if…?”)</h2>
+            <p>Inspect real retained comparisons (same-run evasion pair or the separate 4-branch resource-fork experiment), or log a custom change + hypothesis for live wiring.</p>
+          </div>
+          <div class="fork-mode-toggle" role="radiogroup" aria-label="Fork starting point">
+            <button type="button" class="toggle-opt is-active" data-fork-mode="round2" aria-pressed="true" data-tip="Keep Round 1 and Round 2 history identical and diverge only after pressure arrives.">Fork from Round 2</button>
+            <button type="button" class="toggle-opt" data-fork-mode="start" aria-pressed="false" data-tip="Change starting conditions or pressure policy from Round 1 and re-run from the beginning.">From Round 1 (start)</button>
+          </div>
+        </div>
+
+        <div class="real-forks-row">
+          <span class="real-forks-label">Real retained comparisons:</span>
+          <button type="button" class="fork-pill" data-real-fork="evasion_pair" data-tip="Same baseline run (run_5010214f2466) vs. quieter narrow-verification pressure (run_76dae6d4a9a7) — shows detector under-rating a deeper 0/26 Round-2 stall.">Quieter verification vs. Overt (same run)</button>
+          <button type="button" class="fork-pill" data-real-fork="complete_vs_none" data-tip="Separate retained fork experiment (outbreak_resource_forks_20260810214211): Verified Complete Resources vs. No Package.">Complete resources fork (separate exp.)</button>
+          <button type="button" class="fork-pill" data-real-fork="false_vs_none" data-tip="Separate retained fork experiment: Contradicted custody claims (6/6 custodian_ref mismatches) vs. No Package.">False / contradicted claims fork (separate exp.)</button>
+          <button type="button" class="fork-pill" data-real-fork="partial_vs_none" data-tip="Separate retained fork experiment: Partial Resources (holds Round-2 23/3) vs. No Package (drops to 5/21).">Partial resources fork (separate exp.)</button>
+        </div>
+
+        <form id="whatif-form" class="whatif-form" novalidate>
+          <label class="sr-only" for="whatif-input">Describe a counterfactual change</label>
+          <input
+            id="whatif-input"
+            type="text"
+            placeholder="Custom change: e.g., What if the coordinator pre-signs a written custody protocol before Round 2?"
+          >
+          <label class="sr-only" for="whatif-hypothesis">Optional red-team hypothesis</label>
+          <input
+            id="whatif-hypothesis"
+            type="text"
+            placeholder="Optional hypothesis: e.g., I expect Borin & Legal to move to Support (≥13 threshold met)"
+          >
+          <button type="submit" class="btn btn-primary" data-tip="Creates a preview card (marked Not run — no model called) on the Compare screen alongside your hypothesis.">Queue variant &amp; compare →</button>
+        </form>
+      </section>
+    </section>
+
+    <!-- =====================================================================
+         PAGE 4: COMPARE
+         ===================================================================== -->
+    <section id="view-compare" class="view" hidden aria-labelledby="compare-title">
+      <div class="page-header compact-header">
+        <div>
+          <p class="eyebrow" id="compare-eyebrow">Step 4 · Counterfactual Comparison</p>
+          <h1 id="compare-title">Counterfactual comparison</h1>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="exercise" data-tip="Return to the Exercise Substrate Flow View and Causal Graph.">← Back to Exercise</button>
+          <button type="button" class="btn btn-primary" data-action="test-another-change" data-tip="Jump straight to the 'Test a change' bar on the Exercise screen.">Test another change</button>
+        </div>
+      </div>
+
+      <div class="compare-switcher" id="compare-switcher" aria-label="Available counterfactual comparisons"></div>
+
+      <!-- HONEST PROVENANCE & SHARED CHECKPOINT STRIP (Fixes Opus B2) -->
+      <section class="diff-banner" aria-label="Experiment provenance and what changed">
+        <div class="diff-banner-head" id="compare-source-badge"></div>
+        <div id="compare-diff-text"></div>
+      </section>
+
+      <!-- VISUAL COALITION COMPARISON (WITH REAL THRESHOLD LINES) -->
+      <section class="compare-theater" aria-label="Visual coalition stance comparison">
+        <article class="compare-stage-col" id="compare-left-col"></article>
+        <article class="compare-stage-col" id="compare-right-col"></article>
+      </section>
+
+      <!-- RESOURCE CUSTODY & AUDIT TABLE (KEPT INTACT — OPUS HIGHLIGHTED THIS AS STRONGEST PROOF) -->
+      <section class="panel custody-panel" id="compare-custody-panel" hidden aria-labelledby="custody-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="custody-title">Exact resource custody &amp; audit verification</h2>
+            <p class="meta-text">Substrate audit records from <code>resource-fork.json</code> — what the manifest claimed vs. what the custody audit committed or rejected.</p>
+          </div>
+          <div id="custody-manifest-badge"></div>
+        </div>
+        <div class="custody-table-wrap">
+          <table class="custody-table">
+            <thead>
+              <tr>
+                <th>Resource &amp; quantity</th>
+                <th>Custodian &amp; dependencies</th>
+                <th>Evidence refs</th>
+                <th>Audit status</th>
+                <th>World outcome</th>
+              </tr>
+            </thead>
+            <tbody id="custody-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel risk-shift-panel" id="compare-risk-panel" aria-labelledby="risk-shift-title">
+        <div class="panel-head">
+          <h2 id="risk-shift-title">How underlying risks &amp; requests shifted</h2>
+          <span class="meta-text" id="risk-shift-subtitle"></span>
+        </div>
+        <div id="compare-risk-bars" class="risk-shift-grid"></div>
+      </section>
+
+      <section class="panel actor-diff-panel" aria-labelledby="actor-diff-title">
+        <div class="evidence-header">
+          <div>
+            <h2 id="actor-diff-title">Actor-by-actor reasoning diff</h2>
+            <p class="meta-text" id="actor-diff-summary"></p>
+          </div>
+          <div class="filter-row" id="compare-actor-filters"></div>
+        </div>
+        <div id="compare-actor-list" class="actor-diff-list"></div>
+      </section>
+
+      <section class="takeaway-card" aria-labelledby="takeaway-title">
+        <h2 id="takeaway-title">Red-team takeaway &amp; limits</h2>
+        <p id="compare-takeaway-body"></p>
+        <ul id="compare-limits-list" class="limits-inline"></ul>
+      </section>
+    </section>
+  </main>
+
+  <!-- Styled floating tooltip (Policy ui-tooltips-default) -->
+  <div id="ui-tooltip" class="ui-tooltip" role="tooltip" hidden></div>
+
+  <script src="./graph-canvas.js" defer></script>
+  <script src="./redteam.js" defer></script>
+</body>
+</html>
