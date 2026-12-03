@@ -206,6 +206,7 @@ def main() -> None:
     execution_only_routes = {
         "sol-execution": (OPENROUTER_SOL_MODEL, "CYBERNETIC_INFLUENCE_CERT_SOL"),
     }
+    run_tag = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     if route in execution_only_routes:
         model, execution_env = execution_only_routes[route]
         revision = llm_client_revision()
@@ -223,7 +224,7 @@ def main() -> None:
                 model=model,
                 trace_id=(
                     f"cybernetic-influence/certification/{route}/"
-                    f"{schema.__name__}"
+                    f"{schema.__name__}/{run_tag}"
                 ),
                 store=store,
                 evidence_root=observability_db,
@@ -250,7 +251,7 @@ def main() -> None:
                 model=model,
                 trace_id=(
                     f"cybernetic-influence/certification/{route}/"
-                    f"{schema.__name__}"
+                    f"{schema.__name__}/{run_tag}"
                 ),
                 store=store,
                 evidence_root=observability_db,
@@ -306,7 +307,7 @@ def main() -> None:
         _certify(
             schema,
             model=model,
-            trace_id=f"cybernetic-influence/certification/{route}/{schema.__name__}",
+            trace_id=f"cybernetic-influence/certification/{route}/{schema.__name__}/{run_tag}",
             store=store,
             evidence_root=observability_db,
             llm_client_revision_value=revision,
@@ -324,7 +325,7 @@ def main() -> None:
             model=model,
             trace_id=(
                 f"cybernetic-influence/certification/{route}/coordination/"
-                f"{schema.__name__}"
+                f"{schema.__name__}/{run_tag}"
             ),
             store=store,
             evidence_root=observability_db,
