@@ -4077,6 +4077,9 @@ def create_app(
                         presentation_question or scenario_v2.description
                     ),
                 )
+                projected_authoring = projected.get("authoring")
+                if isinstance(projected_authoring, dict):
+                    projected_authoring["draft_id"] = draft_id
                 evidence_bundle = build_run_evidence_bundle_v2(
                     general_compiled, general_result
                 )

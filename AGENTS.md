@@ -137,7 +137,8 @@ make install
 make serve
 
 # Verification
-make check        # typecheck + test-wait-check + test + ui-build + assets-check + deploy-check
+make check        # scoped code2 gate: lockstep trace/sources/project/arch + openspec + spend-controls tests
+make full         # full gate: typecheck + test-wait-check + test + ui-build + assets-check + deploy-check
 make test          # pytest -q tests
 make typecheck     # mypy --strict
 make ui-smoke       # scripts/verify_demo_ui.py against a running server

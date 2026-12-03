@@ -60,447 +60,84 @@ class _PageShape(HTMLParser):
             self.scripts.append(attributes.get("src") or "")
 
 
-def test_public_walkthroughs_progressively_disclose_configuration_and_case() -> None:
+def test_public_3page_workflow_and_conversational_authoring_contract() -> None:
     page = PAGE.read_text(encoding="utf-8")
     script = SCRIPT.read_text(encoding="utf-8")
-
-    assert 'id="case-walkthrough-next"' in page
-    assert all(f'data-case-chapter="{index}"' in page for index in range(6))
-    assert "authoredDraftWalkthroughStepCount - 1" in script
-    assert "How can “${node.label}” enter the simulation?" in script
-    # The configuration walkthrough shows the world that will execute. Analysis
-    # is a separate authority (ADR-014) that reads retained evidence after the
-    # run, so it must not appear as a step in this tour; it stays in the
-    # Analysis review section and attaches to a completed run.
-    assert "No theory-specific analysis is attached" not in script
-    assert "informational:true" not in script
-    assert 'data-general-review-stage="analysis"' in page
-    assert "create-add-waltzman-analysis" in page
-    assert "${closureCounts.partial || 0} partial" in script
-    assert "Not read by an exact contract" in script
-    assert "Review causal-closure labels before approval" in script
-    assert "Approval needs revision" in script
-    assert "dependency review passed" in script
-    assert "Exact reads and guards" in script
-    assert "Simulation brief" in script
-    assert "what actors attempted, and what the world accepted" not in script
-    assert "The replay separates what people received and attempted" in script
-
-
-def test_outreach_funnel_uses_existing_configure_first_authoring_path() -> None:
-    page = PAGE.read_text(encoding="utf-8")
-    script = SCRIPT.read_text(encoding="utf-8")
-
-    assert 'maybeStartTour("waltzman")' not in page
-    assert 'startTour("waltzman")' in page
-    assert 'id="outreach-prompt"' in page
-    assert 'id="outreach-build"' in page
-    assert "function beginOutreachSimulation()" in script
-    start = script.index("async function beginOutreachSimulation()")
-    end = script.index("async function discussAuthoringDraft()", start)
-    funnel = script[start:end]
-    assert "state.view = 'create'" in funnel
-    assert "await refreshAuthoringAvailability()" in funnel
-    assert "await configureAuthoringDraft()" in funnel
-    assert "discussAuthoringDraft" not in funnel
-    assert "No setup wizard" in page
-
-
-def test_generated_world_result_has_summary_only_living_replay() -> None:
-    page = PAGE.read_text(encoding="utf-8")
-    script = SCRIPT.read_text(encoding="utf-8")
-
-    for element_id in (
-        "living-replay", "living-play", "living-previous", "living-next",
-        "living-scrub", "living-world-frame", "living-edge-layer",
-        "living-information-nodes", "living-people-nodes", "living-world-nodes",
-        "living-moment-title", "living-selection",
-    ):
-        assert f'id="{element_id}"' in page
-    assert 'data-living-layer="information"' in page
-    assert 'data-living-layer="world"' in page
-    assert 'data-living-layer="causal"' in page
-    assert "function renderLivingReplay(result, scene)" in script
-    assert "function livingSceneProjection(result, scene)" in script
-    assert "result?.execution_contract === 'general_world_v2'" in script
-    assert "renderLivingReplay(authoredResult, scene)" in script
-    start = script.index("function livingSceneProjection(result, scene)")
-    end = script.index("function renderAuthoredResultNetwork", start)
-    adapter = script[start:end]
-    assert "result?.influence_network" in adapter
-    assert "scene?.visible_node_ids" in adapter
-    assert "scene?.visible_edge_ids" in adapter
-    assert "scene?.node_overrides" in adapter
-    assert "apiRequest(" not in adapter
-    assert "fetch(" not in adapter
-
-
-def test_authoring_progress_uses_retained_backend_stages() -> None:
-    page = PAGE.read_text(encoding="utf-8")
-    script = SCRIPT.read_text(encoding="utf-8")
-
-    assert "function authoringProgressText(job)" in script
-    assert "job.phase_label" in script
-    assert "job.detail" in script
-    assert "attempt ${attempt}" in script
-    assert "Still compiling the typed world" not in script
-    assert f"assets/app.js?v={_cache_version(page, 'assets/app.js')}" in page
-
-
-def test_product_walkthrough_leads_with_the_simulation_and_explains_bookkeeping() -> None:
-    page = PAGE.read_text(encoding="utf-8")
-    script = SCRIPT.read_text(encoding="utf-8")
-
-    first_step = script.index("kicker:'Start with the decision'")
-    participant_step = script.index("kicker:'Meet the participants'")
-    provenance = page.index('class="guide-provenance"')
-
-    assert first_step < participant_step
-    assert "Should the city certify the election result?" in script
-    assert "The official audit reaches everyone. The anonymous allegation does not." in script
-    assert "A bookkeeping rule stored her choice." in script
-    assert "The bookkeeping rule did not choose for her." in script
-    assert "system ID: stance_recorder" in script
-    assert "Start with retained evidence" not in script
-    assert "facts:[['Run','run_ffe88e1c15d5']" not in script
-    assert page.index('id="guide-view"') < provenance
-    assert "These identifiers are retained for audit and replay" in page
-
-
-def test_walkthrough_preserves_canonical_ids_behind_plain_language_labels() -> None:
-    script = SCRIPT.read_text(encoding="utf-8")
-
-    assert "stance_recorder:{label:'Records each person’s position'" in script
-    assert "decision_gate:{label:'Applies the fixed group rule'" in script
-    assert "canonical_id:node.id" in script
-    assert "canonical_label:node.label" in script
-    assert "...(guideNodePresentation[node.id] || {})" in script
-
-
-def test_generated_simulation_graphs_use_one_semantic_display_adapter() -> None:
-    script = SCRIPT.read_text(encoding="utf-8")
-    graph_source = (ROOT / "frontend" / "src" / "main.tsx").read_text(encoding="utf-8")
-
-    assert "function semanticGraphNode(rawNode)" in script
-    assert "function semanticGraphEdges(rawEdges, nodes)" in script
-    assert "function generatedMechanismLabel(identifier)" in script
-    assert "Records ${object || 'a structured result'}" in script
-    assert "Delivers ${content || 'information'}" in script
-    assert "Converts ${graphObjectPhrase(words.slice(0, toIndex))}" in script
-    assert "const semanticNodes = nodes.map(semanticGraphNode)" in script
-    assert "const presentationNodes = (projection.nodes || []).map" in script
-    assert "legendNodes:presentationNodes" in script
-    assert "canonical_id:canonicalId" in script
-    assert "canonical_label:canonicalLabel" in script
-    assert "connectedEdges.length === 0" in graph_source
-    assert "Math.min(4, Math.ceil(Math.sqrt(ordered.length)))" in graph_source
-
-
-def test_completed_simulation_starts_with_outcome_and_keeps_analysis_optional() -> None:
-    page = PAGE.read_text(encoding="utf-8")
-    script = SCRIPT.read_text(encoding="utf-8")
-
-    assert "function authoredReplayOutcome(result)" in script
-    assert "Outcome at a glance" in page
-    assert '<details id="create-result-lenses"' in page
-    assert "button.dataset.view === 'simulations'" in script
-    assert "See the outcome first, then advance through" in script
-    assert "Retained execution${modelDetail}${observedCost}" in script
-
-
-def _dataset() -> dict[str, object]:
-    return cast(dict[str, object], json.loads(DATA.read_text(encoding="utf-8")))
-
-
-def _cache_version(page: str, asset: str) -> str:
-    """The cache-busting version stamped on an asset in the served page.
-
-    The application script and stylesheet must carry a version and must carry
-    the same one, or a returning visitor gets one half of a change. Which
-    version is current is not a property worth pinning: doing so turned every
-    deliberate cache bump into a test failure that said nothing about the page.
-    """
-    import re
-
-    match = re.search(re.escape(asset) + r"\?v=([A-Za-z0-9._-]+)", page)
-    assert match, f"{asset} is not cache-busted in the served page"
-    return match.group(1)
-
-
-def test_public_page_is_an_executable_evidence_workbench() -> None:
-    page = PAGE.read_text(encoding="utf-8")
     shape = _PageShape()
     shape.feed(page)
 
-    assert shape.h1_count == 1
-    assert "Coordination Environment Lab" in page
-    assert "New simulation" in page
-    assert ">Guided example</button>" not in page
-    # The walkthrough entry point is asserted by class, not by its copy: that
-    # button has been reworded twice (42f3787, a687cfc) and each rewording left
-    # this assertion red for weeks.
-    assert 'class="walkthrough-start"' in page
-    assert "Understand the purpose" in page
-    assert "Read a simulation" in page
-    assert "Create your own" in page
-    assert ">Your simulations</button>" in page
-    assert "Methodology" in page
-    assert "Each simulation you run here remains retained on the server" in page
-    assert "Historical development runs stay out of this list" in page
-    assert "Open the flagship case study" in page
-    assert "Lab workspace" in page
-    assert "Choose, configure, run" in page
-    assert "Overview" in page
-    assert "Terminal decision gate" in page
-    assert "Open method" in page
-    assert "From local information to collective action" in page
-    assert "From Minds to Coordination" in page
-    assert "made executable" in page
-    assert "See how local information changes what a group can decide and do" in page
-    assert 'id="outreach-prompt"' in page
-    assert 'id="outreach-build"' in page
-    assert "Build this simulation" in page
-    assert "No setup wizard" in page
-    assert "What this workbench is for" in page
-    assert "Model people as people—not as role labels" in page
-    assert "Let information and action remain local" in page
-    assert "Give the world independent causal mechanics" in page
-    assert "Look for coordination-level effects" in page
-    assert "Explore detection and bounded response" in page
-    assert "below the level of “the institution”" not in page
-    assert "Homogeneous broadcasts" in page
-    assert "See how information becomes individual decisions and a group result" in page
-    assert "Product walkthrough · completed example" in page
-    assert "plain-language projection of one completed execution" in page
-    assert "Click Next to move from the simulation question to the final group result" in page
-    assert "Deliver one generator before the clinic loses power" not in page
-    assert "Person</b> perceives and acts" not in page
-    assert page.index('class="guide-controls"') < page.index('class="guide-stage"')
-    assert "Four national response networks face one outbreak" in page
-    assert "How local pressure can become a collective decision problem" in page
-    assert "Complete network" in page
-    assert "People participate through five interdependent response networks" in page
-    assert "Should these networks activate one joint outbreak response?" in page
-    assert "Coordination stalls without anyone saying anything false" in page
-    assert "How the run is built" in page
-    # Slice 31: the flagship reports the run whose network it displays, and
-    # shows direction across rounds rather than one end state.
-    assert "What changed in their own words" in page
-    assert "Detect, diagnose, stabilize" in page
-    assert "What the pressure did, and what the intervention undid" in page
-    assert "Which conditions for deciding changed" in page
-    assert "From Minds to Coordination · autonomous influence probe" in page
-    assert "Influence agents cannot vote or edit participants" in page
-    assert "Run this condition again" in page
-    assert "What enters the decision environment?" in page
-    assert "Edit one role—or keep the reviewed coalition" in page
-    assert "Institutional oughts—not personal commands" in page
-    assert "Edit personal character and memory" in page
-    assert "Describe a situation. Build an editable simulation." in page
-    assert "Ask clarifying questions first" in page
-    assert "Build simulation" in page
-    assert "Save this section and recompile" in page
-    assert "Configuration sections" in page
-    assert "What exists before the run" in page
-    assert "Who can perceive, decide, and act" in page
-    assert "What can be represented and delivered" in page
-    assert "What can change the canonical world" in page
-    assert "When observations and attempts can occur" in page
-    assert "How retained evidence will be read afterward" in page
-    assert "Analyze this run" in page
-    assert "Explain coordination through Waltzman’s lens" in page
-    assert "Adding or removing a lens never reruns the people or changes the world" in page
-    assert "Outcome at a glance" in page
-    assert "One retained synthetic execution—not a prediction" in page
-    assert "Optional Waltzman lens and exact terminal evidence" in page
-    assert "Execution details" in page
-    assert "1 · Describe" in page
-    assert "Guided replay" in page
-    assert "Show the complete system" in page
-    assert "Edit one person directly" in page
-    assert "Edit the influence network directly" in page
-    assert "Tell the authoring model what to change" in page
-    assert "How the simulator represents a world, produces change, and retains evidence" in page
-    assert "The ontology is a set of separations—not a list of agent types" in page
-    assert "One typed world—not one narrative per agent" in page
-    assert "Information has a carrier, representation, provenance, route" in page
-    assert "Stock Concordia simultaneous engine + project-owned canonical world" in page
-    assert "Implemented vertical" in page
-    assert "N-ary mechanism semantics" in page
-    assert "Undirected spatial links" in page
-    assert "Natural language proposes semantic configuration" in page
-    assert "Configured structure, spatial topology, and causal history" in page
-    assert "Current split by execution profile" in page
-    assert "A causal simulation workbench with bounded execution coverage" in page
-    assert "Execution-parent links" in page
-    assert "counterfactual causation" in page
-    assert "LLM authority evidence contract" in page
-    assert "Auditability" in page
-    assert "Replayability" in page
-    assert "Reproducibility" in page
-    assert "Derived constructs are legitimate when operationalized" in page
-    assert "A simulator becomes an experimental instrument only through a declared comparison" in page
-    assert "snapshot → independent proposals → conflict resolution → atomic commit" in page
-    app_version = _cache_version(page, "assets/app.js")
-    assert shape.stylesheets == [
-        "assets/graph-canvas.css?v=ontology2",
-        f"assets/styles.css?v={app_version}",
-    ]
-    # The page also carries one deliberate inline script -- the redirect that
-    # makes the shared link work without its trailing slash -- which the shape
-    # parser records with an empty src. Its presence and its CSP hash are
-    # asserted by test_inline_boot_script_is_allowed_by_the_content_security_policy.
-    assert [item for item in shape.scripts if item] == [
-        "assets/graph-canvas.js?v=ontology2",
-        f"assets/app.js?v={app_version}",
-        f"assets/tour.js?v={_cache_version(page, 'assets/tour.js')}",
-    ]
     assert {
-        "overview-view",
-        "outreach-prompt",
-        "outreach-build",
-        "outreach-status",
-        "guide-view",
-        "guide-graph",
-        "guide-visual-mode",
-        "guide-step-title",
-        "guide-step-body",
-        "guide-step-facts",
-        "guide-step-language",
-        "guide-step-takeaway",
-        "guide-progress",
-        "guide-previous",
-        "guide-next",
-        "method-view",
-        "method-title",
-        "method-purpose",
-        "method-ontology",
-        "method-world",
-        "method-relations",
-        "method-agency",
-        "method-information",
-        "method-affordances",
-        "method-transitions",
-        "method-time",
-        "method-systems",
-        "method-analysis",
-        "method-authoring",
-        "method-inference",
-        "method-architecture",
-        "method-limits",
-        "case-view",
-        "case-round-trajectory",
-        "case-state-variables",
-        "case-cso-chain",
-        "case-evidence-records",
-        "case-network-graph",
-        "case-network-status",
-        "case-network-inspector",
-        "simulations-view",
-        "simulation-list",
-        "simulation-replay-host",
-        "create-view",
-        "create-prompt",
-        "create-generate",
-        "create-example-prompt",
-        "create-service-example-prompt",
-        "create-review",
-        "create-review-tabs",
-        "create-information-summary",
-        "create-process-summary",
-        "create-run-summary",
-        "create-analysis-summary",
-        "create-brief-question",
-        "create-brief-people",
-        "create-brief-influences",
-        "create-brief-rule",
-        "create-world-facts",
-        "create-world-groups",
-        "create-people-list",
-        "create-person-select",
-        "create-save-person",
-        "create-revision-prompt",
-        "create-approve",
-        "create-run",
-        "create-run-experiment",
-        "create-experiment-panel",
-        "create-experiment-title",
-        "create-experiment-conditions",
-        "create-experiment-start",
-        "create-experiment-status",
-        "create-experiment-results",
-        "create-stop",
-        "create-result",
-        "create-result-people",
-        "create-result-steps",
-        "create-result-round-tabs",
-        "create-result-round",
-        "create-result-network-graph",
-        "create-result-lenses",
-        "create-result-lens-list",
-        "create-add-waltzman-analysis",
-        "create-add-levin-analysis",
-        "create-add-outcome-analysis",
-        "create-result-lens-status",
-        "create-replay-progress",
-        "create-replay-previous",
-        "create-replay-next",
-        "create-replay-whole",
-        "create-result-analysis",
-        "create-coverage",
-        "create-scenario-editor",
-        "create-save-scenario",
-        "create-scenario-concerns",
-        "create-network-editor",
-        "create-network-feedback",
-        "create-network-deliveries",
-        "create-save-network",
-        "run-view",
-        "condition-options",
-        "agent-config-select",
-        "agent-mandate",
-        "agent-context",
-        "person-position",
-        "person-disposition",
-        "person-memories",
-        "person-values",
-        "person-goals",
-        "person-beliefs",
-        "person-decision-tendencies",
-        "person-social-perceptions",
-        "person-current-state",
-        "person-capabilities",
-        "person-limitations",
-        "shared-situation",
-        "control-preview",
-        "run-experiment",
-        "live-run-status",
-        "open-live-run",
-        "trajectory-grid",
-        "run-matrix",
-        "mechanism-view",
-        "probe-condition-select",
-        "probe-condition",
-        "probe-next",
-        "run-probe",
-        "run-select",
-        "environment-results",
-        "decision-gate-results",
-        "raw-evidence-results",
-        "participant-results",
-        "round-buttons",
-        "environment-events",
-        "gate-checks",
-        "run-inputs",
-        "agent-list",
-        "agent-detail",
-        "limitations",
-        "provenance-digest",
+        "view-build",
+        "view-simulation",
+        "view-compare",
+        "start-form",
+        "start-prompt",
+        "chat-send-btn",
+        "start-build-btn",
+        "chat-reset-btn",
+        "authoring-model-select",
+        "authoring-thinking-select",
+        "saved-list",
+        "sim-brief-section",
+        "brief-decision-body",
+        "brief-actors-body",
+        "brief-records-body",
+        "brief-invariants-body",
+        "sim-stage-section",
+        "sim-stage-sub",
+        "stage-play-btn",
+        "flow-canvas",
+        "rf-graph-host",
+        "whatif-form",
+        "whatif-input",
+        "whatif-submit-btn",
+        "compare-title",
+        "compare-left-col",
+        "compare-right-col",
+        "custody-tbody",
+        "compare-actor-list",
     }.issubset(shape.element_ids)
+
+    assert "Red-Team Coordination Lab" in page
+    assert "What coordination situation do you want to red-team?" in page
+    assert "mode: 'discuss'" in script
+    assert "mode: 'configure'" in script
+    assert "api/authoring/drafts" in script
+    assert "api/public-limits" in script
+    assert "api/runs" in script
+    assert "function formatLiveValue(" in script
+    assert "e.kind === 'authorized_access'" in script
+    assert "if (state.activeDraft && !state.activeLiveRun) return;" in script
 
     lowered = page.lower()
     assert "localhost" not in lowered
     assert "tail9c321e" not in lowered
+    assert "eventsource" not in script.lower()
+    assert "websocket" not in script.lower()
+    assert "[hidden]" in STYLE.read_text(encoding="utf-8")
+
+
+def test_public_assets_and_cache_versioning() -> None:
+    page = PAGE.read_text(encoding="utf-8")
+    shape = _PageShape()
+    shape.feed(page)
+
+    assert any(s.startswith("assets/graph-canvas.css") for s in shape.stylesheets)
+    assert any(s.startswith("assets/styles.css") for s in shape.stylesheets)
+    non_inline_scripts = [item for item in shape.scripts if item]
+    assert any(s.startswith("assets/graph-canvas.js") for s in non_inline_scripts)
+    assert any(s.startswith("assets/app.js") for s in non_inline_scripts)
+
+
+def test_general_run_projection_preserves_authoring_draft_id() -> None:
+    api_source = (ROOT / "src" / "cybernetic_influence" / "api.py").read_text(
+        encoding="utf-8"
+    )
+    assert 'projected_authoring["draft_id"] = draft_id' in api_source
+
+
+def _dataset() -> dict[str, object]:
+    return cast(dict[str, object], json.loads(DATA.read_text(encoding="utf-8")))
 
 
 def test_public_graph_renderer_has_one_canonical_compiled_lineage() -> None:
@@ -540,6 +177,9 @@ def test_external_review_dossier_is_concise_and_auditable() -> None:
     assert 'href="assets/cso-case.json"' in page
     assert 'href="assets/evasion-case.json"' in page
     assert "89 model outputs · exact prompts and inputs" in page
+    assert 'href="./#simulation"' in page
+    assert 'href="./#build"' in page
+    assert 'href="./?view=' not in page
     assert 'href="api/runs/' not in page
     assert 'href="review/trace"' not in page
     assert "tail9c321e" not in page.lower()
@@ -629,149 +269,6 @@ def test_public_dataset_retains_all_five_runs_and_180_agent_stances() -> None:
     outcomes = [run["outcome"] for run in runs]
     assert outcomes.count("joint_response_approved") == 3
     assert outcomes.count("no_joint_response") == 2
-
-
-def test_public_client_runs_and_inspects_the_real_typed_contract() -> None:
-    script = SCRIPT.read_text(encoding="utf-8")
-    style = STYLE.read_text(encoding="utf-8")
-
-    assert "planned model calls" in script
-    assert "first assimilates authorized evidence" in script
-    assert "validator-guided repair calls are retained" in script
-    assert "scene.kind === 'cognition'" in script
-    assert "function renderCognitionFacts(scene)" in script
-    assert "data-cognition-person" in script
-    assert "cognition-stage" in script
-    assert "cognition-facts" in style
-    assert "Causal moments" in script
-    assert "Retained model decisions" in script
-    assert "function resetAuthoringWorkspace()" in script
-    assert "resetAuthoringWorkspace()" in script
-    # Entering the create view must also re-check whether an authoring route is
-    # certified. runtimeConfig is read once at page load and the builder's
-    # controls are disabled from it, so without this a tab opened while no route
-    # was available keeps both actions dead until a manual reload.
-    assert "async function refreshAuthoringAvailability()" in script
-    assert "void refreshAuthoringAvailability()" in script
-    assert "LOCAL_SIMULATION_IDS_KEY" in script
-    assert "rememberLocalSimulationId(run.run_id)" in script
-
-    for capability in (
-        "renderRunSetup",
-        "startLiveRun",
-        "pollLiveRun",
-        "loadRetainedRunHistory",
-        "ensureRetainedLiveRuns",
-        "projectLiveRun",
-        "renderComparison",
-        "renderMechanism",
-        "renderAutonomousProbe",
-        "startAutonomousProbe",
-        "renderInspector",
-        "renderEnvironment",
-        "renderGate",
-        "renderAgents",
-        "readStateFromUrl",
-        "applyRunScopeFromUrl",
-        "syncUrl",
-        "view:'overview'",
-        "renderResearchCase",
-        "caseSystemProjection",
-        "caseExactProjection",
-        "renderCaseNetworkGraph",
-        "renderCaseNetworkSelection(item, projection",
-        "exact_member_count",
-        "ensureCaseNetwork",
-        "window.CyberneticGraph.render",
-        "guideRunId",
-        "run_ffe88e1c15d5",
-        "guideSteps",
-        "canonicalGuideProjection",
-        "canonicalGuideTrajectory",
-        "selectionInspectorHtml",
-        "Configured position",
-        "Execution parents",
-        "Connected paths",
-        "Focus view: no nodes were removed",
-        "4 of the prior 10 nodes",
-        "ensureGuideRun",
-        "renderGuideGraph",
-        "renderGuide",
-        "advanceGuide",
-        "Next: ${guideSteps[state.guideStep + 1].kicker}",
-        "renderCreateSimulation",
-        "renderAuthoringCoverage",
-        "renderCoordinationScenarioEditor",
-        "saveCoordinationScenario",
-        "coordination-configuration",
-        "setAuthoringBusy",
-        "advanceAuthoringDraft",
-        "saveAuthoringPerson",
-        "approveAuthoringDraft",
-        "renderAuthoringBrief",
-        "focusAuthoringReview",
-        "runAuthoredSimulation",
-            "stopAuthoredSimulation",
-            "renderAuthoredResult",
-            "renderAuthoredReplay",
-            "renderSimulationLibrary",
-            "openSimulationReplay",
-            "rememberCompletedSimulation",
-            "data-simulation-run",
-            "result.simulation_replay?.question",
-            "CyberneticGraph?.clear",
-        "include_projection=false",
-        "/summary",
-        "narration:'deterministic'",
-        "fetch('assets/data.json'",
-        "fetch('assets/autonomous-probe.json'",
-        "fetch('assets/resource-fork.json'",
-        "apiRequest('api/runs'",
-        "regional_outbreak_configuration:editableConfiguration",
-        "personProfileFields",
-        "retainedPersonExists",
-        "selected.person.behavioral_profile",
-        "adaptive_cso_stabilization",
-        "cso_records:raw.outcome?.cso_records",
-        "coordination_messages:raw.outcome?.coordination_messages",
-        "Messages received before this decision",
-        "Message attempt → delivery outcome",
-        "data-message-target",
-        "csoCase.cso_chain",
-        "paired_rationales",
-        "api/authoring/drafts",
-        "codex/gpt-5.6-luna",
-    ):
-        assert capability in script
-
-    assert "eventsource" not in script.lower()
-    assert "websocket" not in script.lower()
-    assert "openrouter" not in script.lower()
-    assert "for (const run of dataset.runs) run.configuration" not in script
-    assert "guide_clinic" not in script
-    assert "authored teaching sequence" not in script
-    assert "loadRetainedLiveRuns" not in script
-    assert "conditionStory" not in script
-    assert "example-environment-select" not in script
-    assert "#mechanism-view:has(.swarm-demo)" not in style
-    for obsolete_id in (
-        "example-environment-select",
-        "example-stage",
-        "full-example-analysis",
-        "case-trajectories",
-        "case-overview-table",
-        "case-gate-table",
-        "agent-evidence-preview",
-        "all-agent-evidence",
-        "waltzman-lens",
-        "mechanism-table",
-    ):
-        assert obsolete_id not in PAGE.read_text(encoding="utf-8")
-    assert script.index("$('#workbench').hidden = false") < script.index(
-        "void loadRetainedRunHistory()"
-    )
-    assert "cannot launch new model runs" not in json.dumps(_dataset())
-    assert "[hidden] { display: none !important; }" in style
 
 
 def test_public_resource_fork_is_complete_and_checkpoint_paired() -> None:

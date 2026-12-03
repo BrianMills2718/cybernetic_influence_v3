@@ -1082,7 +1082,13 @@ h3 { margin: 0 0 6px; font-size: 14.5px; line-height: 1.35; }
   .observer-chain,
   .compare-theater,
   .actor-diff-quotes {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brief-card code,
+  .official-detail-list code,
+  .disclosure-card code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .rf-graph-host { height: 420px; }
 }

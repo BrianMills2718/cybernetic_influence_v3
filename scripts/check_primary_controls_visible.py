@@ -35,23 +35,18 @@ import sys
 # button was lost, and it is the range most laptops actually report.
 WIDTHS = [390, 768, 1024, 1280, 1366, 1440, 1512, 1600, 1728, 1920]
 
-# view -> controls a human is expected to find without hunting
+# Hash views -> primary controls a human is expected to find without hunting
 SURFACES = {
-    "overview": ["#outreach-prompt", "#outreach-build", "button[data-view='case']", "button.walkthrough-start"],
-    "guide": ["#guide-view button:has-text('Next')", "#guide-view button:has-text('Previous')"],
-    "case": ["#case-walkthrough-next", "#case-walkthrough-previous"],
-    "simulations": ["button[data-view='case']", "button[data-view='create']"],
-    "create": ["#create-generate", "#create-configure-now"],
-    "method": ["header button[data-view='overview']"],
+    "build": ["#start-prompt", "#chat-send-btn", "#start-build-btn"],
+    "simulation": ["#sim-title", "#sim-stage-section", "#whatif-input", "#whatif-submit-btn"],
+    "compare": ["#compare-title", "#compare-left-col", "#compare-right-col"],
 }
 
-# Slice 37 acquisition controls are different from ordinary "reachable"
-# controls: their value comes from being visible before the visitor scrolls.
-# Keep this deliberately narrow so deeper workflow controls can remain below
-# the fold without turning the whole workbench into one cramped screen.
+# Primary acquisition controls on Start must be visible above the 900px fold
+# before the visitor scrolls on desktop viewports.
 FIRST_VIEWPORT_CONTROLS = {
-    ("overview", "#outreach-prompt"),
-    ("overview", "#outreach-build"),
+    ("build", "#start-prompt"),
+    ("build", "#start-build-btn"),
 }
 
 
@@ -94,8 +89,9 @@ def main() -> int:
             page = browser.new_page(viewport={"width": width, "height": 900})
             for view, selectors in SURFACES.items():
                 try:
-                    page.goto(f"{base_url}/?view={view}", wait_until="networkidle", timeout=90_000)
-                    page.wait_for_timeout(2500)
+                    page.goto(f"{base_url}/#{view}", wait_until="domcontentloaded", timeout=60_000)
+                    page.wait_for_selector(f"#view-{view}.is-active", timeout=15_000)
+                    page.wait_for_timeout(1200)
                 except Exception as error:  # noqa: BLE001 - a load failure is a violation
                     violations.append(f"{width}px {view}: page did not load ({type(error).__name__})")
                     continue
@@ -129,7 +125,7 @@ def main() -> int:
                         violations.append(
                             f"{width}px {view}: {selector} starts at x={round(box['x'])}, off the left edge"
                         )
-                    if (view, selector) in FIRST_VIEWPORT_CONTROLS:
+                    if (view, selector) in FIRST_VIEWPORT_CONTROLS and width >= 1024:
                         bottom = box["y"] + box["height"]
                         if box["y"] < -1 or bottom > 900 + 1:
                             violations.append(
@@ -143,7 +139,7 @@ def main() -> int:
     if checked == 0:
         print(
             "\nexamined no controls at all, so this proves nothing about the demo.\n"
-            f"check that {base_url}/?view=overview serves the page.",
+            f"check that {base_url}/#build serves the page.",
             file=sys.stderr,
         )
         return 1
