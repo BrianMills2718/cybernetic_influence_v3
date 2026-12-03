@@ -16,15 +16,15 @@
   <meta name="description" content="Inspect how a 26-official multinational outbreak coalition stalls with zero opposition, how quieter pressure fools a detection cell, and how deterministic custody checks separate resources from legitimacy.">
   <title>Red-Team Coordination Lab</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam4">
-  <link rel="stylesheet" href="assets/styles.css?v=redteam4">
+  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam5">
+  <link rel="stylesheet" href="assets/styles.css?v=redteam5">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="brand" data-action="open-outbreak-simulation" data-tip="Open the Cross-Border Outbreak Compact study.">
+      <button type="button" class="brand" data-nav="build" data-tip="Return to Start: discuss a scenario in natural language or open the Outbreak Study.">
         <span class="brand-mark" aria-hidden="true">RT</span>
         <span class="brand-text">
           <strong>Red-Team Coordination Lab</strong>
@@ -33,14 +33,14 @@
       </button>
 
       <nav class="step-nav" aria-label="Workflow">
-        <button type="button" class="step-tab is-active" data-nav="simulation" data-tip="Explore the Cross-Border Outbreak Compact: 3 verified coordination findings, controlled experiments, interactive visual stage, and full verifiable spec.">
-          <span class="step-num">1</span><span>Outbreak Study</span>
+        <button type="button" class="step-tab is-active" data-nav="build" data-tip="Discuss a coordination situation in natural language, select model and thinking level, and build when ready — or open the Outbreak Study below.">
+          <span class="step-num">1</span><span>Start</span>
         </button>
-        <button type="button" class="step-tab" data-nav="build" data-tip="Discuss a custom coordination scenario in ChatGPT-style dialogue, select model and thinking level, and compile/run live.">
-          <span class="step-num">2</span><span>Build Your Own</span>
+        <button type="button" class="step-tab" data-nav="simulation" data-tip="Explore the Cross-Border Outbreak Compact (3 verified findings, 4 fault lines, inline controlled experiments, interactive visual stage, and full verifiable spec) or your built simulation.">
+          <span class="step-num">2</span><span>Simulation</span>
         </button>
         <button type="button" class="step-tab" data-nav="compare" data-tip="Inspect side-by-side counterfactual outcomes, custody audit tables, and actor-by-actor reasoning diffs.">
-          <span class="step-num">3</span><span>Compare Runs</span>
+          <span class="step-num">3</span><span>Compare</span>
         </button>
       </nav>
 
@@ -65,7 +65,7 @@
     <!-- =====================================================================
          PAGE 1 (DEFAULT LANDING): OUTBREAK STUDY / UNIFIED SIMULATION VIEW
          ===================================================================== -->
-    <section id="view-simulation" class="view is-active" aria-labelledby="sim-title">
+    <section id="view-simulation" class="view" hidden aria-labelledby="sim-title">
       <div class="study-hero" id="sim-hero-box">
         <div class="study-hero-top">
           <div>
@@ -320,7 +320,7 @@
     <!-- =====================================================================
          PAGE 2: BUILD YOUR OWN (CHATGPT-STYLE DIALOGUE + LIVE RUNS)
          ===================================================================== -->
-    <section id="view-build" class="view" hidden aria-labelledby="start-title">
+    <section id="view-build" class="view is-active" aria-labelledby="start-title">
       <div class="start-hero-panel">
         <div class="start-head">
           <p class="eyebrow">Custom Scenario Authoring</p>
@@ -562,7 +562,7 @@
 
   <div id="ui-tooltip" class="ui-tooltip" role="tooltip" hidden></div>
 
-  <script src="assets/graph-canvas.js?v=redteam4" defer></script>
-  <script src="assets/app.js?v=redteam4" defer></script>
+  <script src="assets/graph-canvas.js?v=redteam5" defer></script>
+  <script src="assets/app.js?v=redteam5" defer></script>
 </body>
 </html>
