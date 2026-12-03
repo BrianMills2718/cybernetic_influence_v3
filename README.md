@@ -1,8 +1,10 @@
 # Cybernetic Influence V3
 
-> **Frozen (2026-11-19).** The Simudyne replacement gate closed as access failure (no reply to the access request;
-> [plan 039](docs/plans/039-simudyne-replacement-trial.md)). The public Waltzman demo keeps running; new Waltzman work
-> happens in [world-substrate](https://github.com/BrianMills2718/world-substrate).
+> **Active public Red-Team Coordination Lab (freeze lifted 2026-12-03).** The earlier 2026-11-19 freeze was lifted on
+> 2026-12-03 after a direct kill-test showed stock Concordia without typed world records or deterministic gates
+> degenerated into checklist roleplay. The live public workbench at <https://brianmills.dev/waltzman/> runs on this
+> repository's `general_world_v2` substrate (`personal-vps` container `waltzman` + Cloudflare Worker `waltzman-retained-review`).
+> See [.project-brain/now.md](.project-brain/now.md) for current status.
 
 
 Cybernetic Influence is becoming a generalizable, reviewable simulator for

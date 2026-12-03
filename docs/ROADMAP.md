@@ -3,19 +3,22 @@ doc_role: active_authority
 authority: canonical
 status: active
 created: 2026-07-23
-updated: 2026-11-19
+updated: 2026-12-03
 supersedes: comparison-centered roadmap at 0c91c418377a47185e40456eef77a67686f1f6ac
 ---
 
 # Generalizable Simulation System Roadmap
 
-## Current frontier — replacement gate
+## Current frontier — public Red-Team Coordination Lab (2026-12-03)
 
-> **2026-11-19: gate closed as access failure; this repository is frozen.** Simudyne never replied to the 2026-09-30
-> access request ([plan 039](plans/039-simudyne-replacement-trial.md)). No new simulator work happens here. The public
-> demo at https://brianmills.dev/waltzman/ (backend `personal-vps/apps/waltzman`) keeps running as the retained
-> example. Waltzman demo work continues in `world-substrate` (World Builder, Waltzman Coordination Lab), which runs
-> on Concordia, the fallback this gate named (Brian, 2026-11-19: "go").
+> **2026-12-03: freeze lifted; public workbench live at <https://brianmills.dev/waltzman/>.** The earlier 2026-11-19
+> freeze (adopted after Simudyne never replied to the 2026-09-30 access request in [plan 039](plans/039-simudyne-replacement-trial.md))
+> was lifted on 2026-12-03 after a direct kill-test showed stock Concordia without typed world records or deterministic
+> gates degenerated into verbose checklist roleplay (`671` calls, `$0.1745`, both branches undecided) whereas this
+> repository's typed `general_world_v2` substrate produced clean causal divergence (`15` calls, `$0.21`). The unified
+> 3-page Red-Team Coordination Lab (`1 · Start` → `2 · Simulation` → `3 · Compare`) is live on `openrouter/openai/gpt-6.1-sol`
+> (backend `personal-vps/apps/waltzman`, Cloudflare Worker `waltzman-retained-review`). Next gate: real-user review
+> from Brian and Rand Waltzman before starting another build cycle (see [.project-brain/now.md](../.project-brain/now.md)).
 
 Until 2026-11-19 the rule here was: do not extend the generalized simulator until the off-the-shelf replacement test is complete. The plan below is kept as the record of that gate.
 
