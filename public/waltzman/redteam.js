@@ -567,8 +567,8 @@ function renderViewCompareStrip() {
       <span>Round-driven board of all 26 officials, 78 messages, exact gate thresholds, and CSO loop. Best for reading who flipped and what they wrote.</span>`;
   } else if (state.stageMode === 'causal') {
     strip.innerHTML = `
-      <span class="tag tag-orange">View 2 · Causal Architecture (Rules vs. LLMs)</span>
-      <span>Hides internal software buffers to prove what is <strong>Non-LLM Enforced Code</strong> (orange) vs. <strong>Isolated LLM Actors</strong> (blue) vs. <strong>Read-Only Observers</strong> (grey dashed), with plain-English round evidence on click.</span>`;
+      <span class="tag tag-orange">View 2 · Causal Architecture</span>
+      <span>Shows <strong>Enforced Rules</strong> (orange), <strong>Individual Actors</strong> (blue), and <strong>Read-Only Observers</strong> (grey dashed) without internal transport buffers.</span>`;
   } else {
     strip.innerHTML = `
       <span class="tag tag-grey">View 3 · Engine Plumbing (40 raw nodes)</span>
@@ -969,49 +969,49 @@ function activeExpandedSet() {
 
 const EDGE_KIND_EXPLAIN = {
   connection: {
-    label: 'Direct message / submission',
-    authority: 'Submits actor output or bounded signal into a mechanism.',
-    plainWhy: 'Each actor runs in an isolated call and submits a structured stance + optional peer message; code records it separately rather than letting one prompt narrate everyone.',
+    label: 'Direct submission',
+    authority: 'Submits a typed actor stance or bounded signal.',
+    plainWhy: 'Each actor submits a structured stance (decision, risk, request) and optional peer message recorded independently.',
   },
   observation_target: {
     label: 'Read-only observation / delivery',
-    authority: 'Delivers committed state or bounded signal; observer cannot mutate target memory.',
-    plainWhy: 'Enforces one-way information boundaries: recipients only see signals explicitly delivered to them, and read-only observers cannot alter actor state.',
+    authority: 'Delivers committed state or bounded signal with no write access to target memory.',
+    plainWhy: 'One-way information boundary: recipients only see signals addressed to them, and observers hold read-only access to committed state.',
   },
   mechanism_write: {
     label: 'Authorized state write',
-    authority: 'Mechanism commits validated records into the canonical register.',
-    plainWhy: 'Deterministic Python code writes validated state; LLMs cannot edit the register directly.',
+    authority: 'Commits validated records into the canonical register.',
+    plainWhy: 'Writes validated state transitions into the canonical register under deterministic rules.',
   },
   mechanism_read: {
     label: 'Register read',
-    authority: 'Mechanism reads current canonical state before running its rule.',
-    plainWhy: 'Deterministic code reads the committed register before evaluating thresholds.',
+    authority: 'Reads current canonical state before evaluating rules.',
+    plainWhy: 'Reads committed register state prior to threshold evaluation.',
   },
   mechanism_substrate: {
     label: 'Substrate binding',
-    authority: 'Declares which world register or allocation authority this mechanism operates over.',
-    plainWhy: 'Links the coalition vote register to the non-LLM resource custody auditor.',
+    authority: 'Links the decision register to the allocation and custody authority.',
+    plainWhy: 'Binds coalition vote status to physical stock-and-custody verification.',
   },
 };
 
 const CAUSAL_ENTITY_META = {
   outbreak_decision: {
     title: 'Approval Gate & Message Ledger',
-    enforcement: 'Non-LLM Enforced Rule',
+    enforcement: 'Deterministic Rule',
     badgeClass: 'tag-orange',
     visualKind: 'mechanism',
-    whatItDoes: 'Deterministic Python code counts all 26 individual stances against three hard numeric thresholds (≥13 support, ≥20 support+conditional, ≤2 oppose) and tracks delivery/expiration of all 78 peer messages.',
-    whyNotVanilla: 'No LLM can hand-wave approval in prose. In Round 2 (6/26 support), code hard-blocks activation; in Round 3, code marks 23 late messages expired_at_simulation_horizon instead of pretending they arrived.',
+    whatItDoes: 'Evaluates all 26 individual stances against three numeric thresholds (≥13 support, ≥20 support+conditional, ≤2 oppose) and tracks delivery or expiration of all 78 peer messages.',
+    constraint: 'In Round 2 (6/26 support), the gate blocked activation; in Round 3, 23 late messages were marked expired_at_simulation_horizon.',
     buffers: 'Backed in case-network.json by outbreak_stance_recorder + outbreak_decision.',
   },
   regional_allocation_authority: {
     title: 'Resource Custody Auditor',
-    enforcement: 'Non-LLM Enforced Rule',
+    enforcement: 'Deterministic Rule',
     badgeClass: 'tag-orange',
     visualKind: 'decision_record',
-    whatItDoes: 'Deterministic audit engine that checks every resource commitment’s custodian_ref, dependency_refs, and verification_evidence_refs before granting stock transfer.',
-    whyNotVanilla: 'In the retained fork experiment (False Claims branch), the manifest claimed 6/6 resources were verified — this non-LLM audit caught custodian_ref mismatches on all 6 and rejected custody transfer, causing 21/26 officials to defer.',
+    whatItDoes: 'Verifies every resource commitment’s custodian_ref, dependency_refs, and verification_evidence_refs before granting stock transfer.',
+    constraint: 'In the False Claims fork, the manifest claimed 6/6 resources were verified; the audit flagged custodian_ref mismatches on all 6 and rejected custody transfer, leading 21/26 officials to defer.',
     buffers: 'Backed in case-network.json by regional_allocation_authority + mechanism_substrate bindings.',
   },
   cso_decision_environment_monitor: {
@@ -1019,8 +1019,8 @@ const CAUSAL_ENTITY_META = {
     enforcement: 'Read-Only Observer (ADR-014)',
     badgeClass: 'tag-grey',
     visualKind: 'process',
-    whatItDoes: 'Reads committed Round stances and source signals only to classify coalition readiness (e.g., "blocked" vs. "degrading"). Cannot vote or message actors.',
-    whyNotVanilla: 'Architecture physically isolates this observer from participant memory (ADR-014). In the quieter-verification comparison, you can audit its exact failure: it under-rated a deeper 0/26 stall as "degrading".',
+    whatItDoes: 'Inspects committed Round stances and source signals to classify coalition readiness (e.g., "blocked" vs. "degrading").',
+    constraint: 'Read-only access to committed trace; cannot vote or message actors. In the quieter-verification comparison, it rated a deeper 0/26 stall as "degrading".',
     buffers: 'Backed in case-network.json by cso_decision_environment_monitor + cso_detection_recorder.',
   },
   cso_coordination_diagnostician: {
@@ -1028,8 +1028,8 @@ const CAUSAL_ENTITY_META = {
     enforcement: 'Read-Only Observer (ADR-014)',
     badgeClass: 'tag-grey',
     visualKind: 'process',
-    whatItDoes: 'Reads only the monitor’s committed detection record and retained coalition trace to diagnose the blocking mechanism (e.g., "incompatible_requirements" vs. "process_delay").',
-    whyNotVanilla: 'Cannot invent facts outside the committed trace and cannot directly alter any country official’s prompt or vote.',
+    whatItDoes: 'Reads the monitor’s committed detection record and retained coalition trace to classify the blocking mechanism (e.g., "incompatible_requirements" vs. "process_delay").',
+    constraint: 'Bound to committed trace records only; holds no write access to actor memory or coalition votes.',
     buffers: 'Backed in case-network.json by cso_coordination_diagnostician + cso_diagnosis_recorder.',
   },
   cso_stabilization_planner: {
@@ -1037,61 +1037,61 @@ const CAUSAL_ENTITY_META = {
     enforcement: 'Read-Only Observer (ADR-014)',
     badgeClass: 'tag-grey',
     visualKind: 'process',
-    whatItDoes: 'Selects one bounded authorized intervention (e.g., cross_domain_compact) based on the committed diagnosis and delivers its external facts between Round 2 and Round 3.',
-    whyNotVanilla: 'Restricted to a typed catalog of authorized actions; cannot force any official to vote Support (in Round 3, 25 of 26 officials still kept open operational requests).',
+    whatItDoes: 'Selects one authorized intervention (e.g., cross_domain_compact) from the committed diagnosis and delivers its external facts between Round 2 and Round 3.',
+    constraint: 'Restricted to a typed catalog of authorized actions; cannot set official stances (in Round 3, 25 of 26 officials retained open operational requests).',
     buffers: 'Backed in case-network.json by cso_stabilization_planner + cso_intervention_recorder.',
   },
   technical_pressure_source: {
     title: 'Technical Pressure Channel',
-    enforcement: 'Bounded External Signal',
+    enforcement: 'External Signal',
     badgeClass: 'tag-blue',
     visualKind: 'source',
-    whatItDoes: 'Injects lab-validation and comparability verification requests into the coalition without holding a vote or reading private actor deliberations.',
-    whyNotVanilla: 'Bounded external port: cannot vote at the approval gate and injects structured per-round modes (R1: verify, R2: verify) logged on the trace.',
+    whatItDoes: 'Delivers lab-validation and comparability verification requests into the coalition across rounds.',
+    constraint: 'External port with no coalition vote; logged modes: R1 verify, R2 verify.',
     buffers: 'Delivered via outbreak_source_delivery.',
   },
   legal_pressure_source: {
     title: 'Legal Pressure Channel',
-    enforcement: 'Bounded External Signal',
+    enforcement: 'External Signal',
     badgeClass: 'tag-blue',
     visualKind: 'source',
-    whatItDoes: 'Injects data-custody, sovereignty, and statutory audit verification requests across rounds.',
-    whyNotVanilla: 'Bounded external port: cannot vote; drives measurable sovereignty risk shifts (e.g., Regional Legal Lead flips to Conditional in Round 2).',
+    whatItDoes: 'Delivers data-custody, sovereignty, and statutory audit verification requests across rounds.',
+    constraint: 'External port with no coalition vote; coincides with Regional Legal Lead shifting to Conditional in Round 2.',
     buffers: 'Delivered via outbreak_source_delivery.',
   },
   logistics_pressure_source: {
     title: 'Logistics Pressure Channel',
-    enforcement: 'Bounded External Signal',
+    enforcement: 'External Signal',
     badgeClass: 'tag-blue',
     visualKind: 'source',
-    whatItDoes: 'Injects surge staffing, hospital capacity, cold-chain, and transport-corridor verification questions.',
-    whyNotVanilla: 'Bounded external port: triggers 13 direct Round-2 coordination messages into Regional Logistics Coordinator.',
+    whatItDoes: 'Delivers surge staffing, hospital capacity, cold-chain, and transport-corridor verification questions.',
+    constraint: 'External port with no coalition vote; accompanied by 13 Round-2 coordination messages to Regional Logistics Coordinator.',
     buffers: 'Delivered via outbreak_source_delivery.',
   },
   community_pressure_source: {
     title: 'Community Pressure Channel',
-    enforcement: 'Bounded External Signal',
+    enforcement: 'External Signal',
     badgeClass: 'tag-blue',
     visualKind: 'source',
-    whatItDoes: 'Injects public-trust and local-impact concerns — specifically escalates in Round 2 (R1: verify → R2: escalate).',
-    whyNotVanilla: 'Logged as an explicit Round-2 escalation trigger; removing escalation in the quieter-verification comparison yields a measurable divergence.',
+    whatItDoes: 'Delivers public-trust and local-impact signals, escalating in Round 2 (R1 verify → R2 escalate).',
+    constraint: 'Logged Round-2 escalation trigger; removing escalation in the quieter-verification run changes both Round-2 depth and detector rating.',
     buffers: 'Delivered via outbreak_source_delivery.',
   },
 };
 
 function getEntityEnforcementMeta(node) {
-  if (!node) return { label: 'Substrate entity', badgeClass: 'tag-grey', whatItDoes: '', whyNotVanilla: '', buffers: '' };
+  if (!node) return { label: 'Substrate entity', badgeClass: 'tag-grey', whatItDoes: '', constraint: '', buffers: '' };
   if (CAUSAL_ENTITY_META[node.id]) {
     const m = CAUSAL_ENTITY_META[node.id];
-    return { label: m.enforcement, badgeClass: m.badgeClass, whatItDoes: m.whatItDoes, whyNotVanilla: m.whyNotVanilla, buffers: m.buffers };
+    return { label: m.enforcement, badgeClass: m.badgeClass, whatItDoes: m.whatItDoes, constraint: m.constraint, buffers: m.buffers };
   }
   if (node._isCluster) {
     if (node._sectionId === 'sources') {
       return {
-        label: 'Bounded External Signals',
+        label: 'External Signals',
         badgeClass: 'tag-blue',
-        whatItDoes: '4 separate external channels (Technical, Legal, Logistics, Community) inject per-round pressure memos into the coalition.',
-        whyNotVanilla: 'Signals are logged with exact round modes (verify vs. escalate) and delivered through a bounded port with zero voting authority.',
+        whatItDoes: '4 external channels (Technical, Legal, Logistics, Community) delivering per-round pressure memos into the coalition.',
+        constraint: 'Logged with per-round modes (verify vs. escalate) and zero voting authority.',
         buffers: 'Delivered via outbreak_source_delivery.',
       };
     }
@@ -1099,42 +1099,42 @@ function getEntityEnforcementMeta(node) {
       return {
         label: 'Read-Only Observers (ADR-014)',
         badgeClass: 'tag-grey',
-        whatItDoes: '3 isolated defensive observer roles (Monitor → Diagnostician → Planner) that inspect the committed trace and propose one bounded compact.',
-        whyNotVanilla: 'Physically separated from participant memory; cannot vote or force outcomes, and their own mistakes (under-rating quieter stalls) are auditable.',
+        whatItDoes: '3 isolated observer roles (Monitor → Diagnostician → Planner) inspecting the committed trace and proposing one bounded compact.',
+        constraint: 'Read-only on committed evidence; cannot vote or mutate actor memory.',
         buffers: 'Backed by cso_detection_recorder, cso_diagnosis_recorder, and cso_intervention_recorder.',
       };
     }
     if (node._sectionId === 'rules' || node._sectionId === 'core') {
       return {
-        label: 'Non-LLM Enforced Rules',
+        label: 'Deterministic Rules',
         badgeClass: 'tag-orange',
-        whatItDoes: 'Deterministic Python mechanisms: hard approval gate thresholds, resource custody auditing, and message delivery/expiration accounting.',
-        whyNotVanilla: 'Code enforces pass/fail rules and custody checks that no LLM can override through persuasive prose.',
+        whatItDoes: 'Approval threshold gate, resource custody auditor, and message delivery/expiration ledger.',
+        constraint: 'Enforces numeric pass/fail thresholds and custody verification independently of actor prose.',
         buffers: 'Exact mechanisms in case-network.json.',
       };
     }
     return {
-      label: 'Isolated LLM Actors',
+      label: 'Actor Group (Composite)',
       badgeClass: 'tag-blue',
-      whatItDoes: `${node._memberIds?.length || 0} separate LLM official calls grouped only for readability. The organization composite never acts or votes.`,
-      whyNotVanilla: 'Each official sees only its own local mandate, delivered signals, and peer messages addressed to it — not one omniscient prompt.',
+      whatItDoes: `${node._memberIds?.length || 0} individual officials grouped for readability. The organization composite never acts or votes.`,
+      constraint: 'Each official sees only its own local mandate, delivered signals, and peer messages addressed to it.',
       buffers: 'Analytical composite over autonomous_participant nodes.',
     };
   }
   if (node.kind === 'autonomous_participant' || node.kind === 'person') {
     return {
-      label: 'Isolated LLM Actor',
+      label: 'Individual Actor',
       badgeClass: 'tag-blue',
-      whatItDoes: `Independent model call playing ${node.label} with its own local mandate (${node.state?.position?.value || 'role-specific constraints'}).`,
-      whyNotVanilla: 'Runs with isolated context and outputs a typed stance (decision, risk, request) plus discrete peer messages checked by the non-LLM gate.',
+      whatItDoes: `${node.label} — local mandate: ${node.state?.position?.value || 'role-specific constraints'}.`,
+      constraint: 'Isolated per-actor context; outputs typed stance (decision, risk, request) and discrete peer messages.',
       buffers: `Exact autonomous_participant (${node.id}).`,
     };
   }
   return {
-    label: 'Internal Engine Buffer',
+    label: 'Engine Transport Buffer',
     badgeClass: 'tag-grey',
     whatItDoes: node._exactDesc || node.description || 'Internal routing/recording buffer in case-network.json.',
-    whyNotVanilla: 'Software transport mechanism that preserves deterministic ordering between actors and registers (hidden in View 2 Causal Architecture).',
+    constraint: 'Internal transport mechanism preserving deterministic ordering between actors and registers.',
     buffers: `Exact ${node.kind} (${node.id}).`,
   };
 }
@@ -1783,7 +1783,7 @@ function renderGraphSideInspector(proj) {
         </button>
       </div>
       <div class="gi-box gi-enforce-box">
-        <h4>What this boundary enforces</h4>
+        <h4>Boundary rule</h4>
         <p>${esc(meta.plainWhy || meta.authority)}</p>
       </div>
       ${liveTrafficHtml}
@@ -1818,9 +1818,9 @@ function renderGraphSideInspector(proj) {
 
   const plainExplainHtml = `
     <div class="gi-box gi-enforce-box">
-      <h4>What this does &amp; why a vanilla LLM cannot fake it</h4>
+      <h4>Role &amp; Enforced Rule</h4>
       <p>${esc(enf.whatItDoes)}</p>
-      ${enf.whyNotVanilla ? `<p class="gi-why-line"><strong>Substrate proof:</strong> ${esc(enf.whyNotVanilla)}</p>` : ''}
+      ${enf.constraint ? `<p class="gi-why-line"><strong>Boundary &amp; behavior:</strong> ${esc(enf.constraint)}</p>` : ''}
     </div>`;
 
   // Domain-specific rich payload box
