@@ -8,7 +8,7 @@
 const STORAGE_KEY = 'redteam-waltzman-live.v1';
 
 const state = {
-  view: 'simulation',
+  view: 'build',
   api: {
     liveReady: false,
     authoringModel: null,
@@ -1045,8 +1045,8 @@ function setView(viewName, { pushHash = true } = {}) {
   let normalized = viewName;
   if (normalized === 'setup' || normalized === 'exercise' || normalized === 'study') normalized = 'simulation';
   if (normalized === 'start') normalized = 'build';
-  const allowed = ['simulation', 'build', 'compare'];
-  const next = allowed.includes(normalized) ? normalized : 'simulation';
+  const allowed = ['build', 'simulation', 'compare'];
+  const next = allowed.includes(normalized) ? normalized : 'build';
   state.view = next;
 
   all('.view').forEach((sec) => {
@@ -5380,7 +5380,7 @@ async function init() {
   }
 
   const initialHash = location.hash.replace('#', '');
-  const viewHash = initialHash && !initialHash.startsWith('sim-') && !initialHash.startsWith('exp-') ? initialHash : 'simulation';
+  const viewHash = initialHash && !initialHash.startsWith('sim-') && !initialHash.startsWith('exp-') ? initialHash : 'build';
   setView(viewHash, { pushHash: false });
 }
 
