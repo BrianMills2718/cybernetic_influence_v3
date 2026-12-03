@@ -3339,18 +3339,16 @@ function renderAllActorsDisclosure() {
 function renderOutbreakActorsSection() {
   const cso = state.data.cso;
   const sub = state.substrate;
-  const host = $('#sim-actors-body');
+  const host = $('#brief-actors-body');
   const tools = $('#sim-actors-tools');
   if (!cso || !sub || !host) return;
 
   if (tools) {
     tools.innerHTML = `
-      <button type="button" class="btn btn-secondary" data-action="expand-all-actors" data-tip="Expand all 5 groups to view all 26 officials' mandates and institutional contexts.">Expand all 5 groups</button>
-      <button type="button" class="btn btn-secondary" data-action="collapse-all-actors" data-tip="Collapse all 5 actor group drawers.">Collapse all</button>`;
+      <button type="button" class="chip" data-action="expand-all-actors" data-tip="Expand all 5 groups to view all 26 officials' mandates and institutional contexts.">Expand all 26</button>
+      <button type="button" class="chip" data-action="collapse-all-actors" data-tip="Collapse all 5 actor group drawers.">Collapse</button>`;
   }
 
-  const legal = cso.paired_rationales.find((p) => p.actor_id === 'regional_legal_oversight_lead');
-  const sci = cso.paired_rationales.find((p) => p.actor_id === 'regional_scientific_advisor');
   const pairedById = new Map((cso.paired_rationales || []).map((p) => [p.actor_id, p]));
   const r1 = sub.historyByRound[1] || {};
   const r2 = sub.historyByRound[2] || {};
@@ -3378,11 +3376,10 @@ function renderOutbreakActorsSection() {
                   <span class="tag ${s1.decision === 'support' ? 'tag-blue' : 'tag-orange'}" data-tip="Round 1 stance">R1: ${esc(humanizeId(s1.decision || 'support'))}</span>
                   <span class="tag ${s2.decision === 'support' ? 'tag-blue' : 'tag-orange'}" data-tip="Round 2 stance under local pressure">R2: ${esc(humanizeId(s2.decision || 'conditional'))}</span>
                   <span class="tag ${s3.decision === 'support' ? 'tag-blue' : 'tag-orange'}" data-tip="Round 3 stance after CSO compact">R3: ${esc(humanizeId(s3.decision || 'support'))}</span>
-                  <button type="button" class="chip" data-jump-stage-actor="${esc(a.id)}" data-tip="Select this official on the Visual Stage above.">Inspect on stage ↑</button>
+                  <button type="button" class="chip" data-jump-stage-actor="${esc(a.id)}" data-tip="Select this official on the Visual Stage below.">Stage ↓</button>
                 </div>
               </div>
               <p class="official-mandate"><strong>Mandate:</strong> ${esc(mandate)}</p>
-              <p class="official-mandate meta-text"><strong>Institutional context:</strong> ${esc(ctx)}</p>
               <details class="nested-disclosure">
                 <summary data-tip="Expand to read this official's exact decisions, primary risks, requested next steps, and verbatim rationales across Rounds 1, 2, and 3.">
                   <span>Round-by-round rationales, risks &amp; requests (R1 · R2 · R3)</span>
@@ -3420,57 +3417,46 @@ function renderOutbreakActorsSection() {
         .join('');
 
       return `
-        <details class="disclosure-card sim-actor-group" data-group-id="${esc(g.id)}">
-          <summary data-tip="Expand to inspect all ${g.actors.length} individual officials in ${esc(g.label)}, their exact mandates, contexts, and round-by-round rationales.">
-            <span>
-              <strong>${esc(g.label)} (${g.actors.length} officials)</strong>
-              <span class="meta-text"> — ${esc(ctx.slice(0, 128))}${ctx.length > 128 ? '…' : ''}</span>
+        <details class="nested-disclosure sim-actor-group" data-group-id="${esc(g.id)}">
+          <summary data-tip="Click to expand all ${g.actors.length} individual officials in ${esc(g.label)}, their exact mandates, and Round 1–3 rationales.">
+            <span style="min-width:0;">
+              <strong>${esc(g.label)} (${g.actors.length} roles)</strong>
+              <span class="meta-text" style="display:block;font-weight:400;margin-top:2px;">${esc(ctx)}</span>
             </span>
-            <span class="tag ${r2Sup > 0 ? 'tag-blue' : 'tag-orange'}">R2: ${r2Sup}/${g.actors.length} support</span>
+            <span class="tag ${r2Sup > 0 ? 'tag-blue' : 'tag-orange'}" style="flex-shrink:0;">R2: ${r2Sup}/${g.actors.length}</span>
           </summary>
-          <div class="disclosure-body">
+          <div class="nested-disclosure-body" style="padding-top:10px;">
             <div class="official-detail-list">${officialsHtml}</div>
           </div>
         </details>`;
     })
     .join('');
 
-  host.innerHTML = groupCards;
+  host.innerHTML = `<div style="display:grid;gap:8px;">${groupCards}</div>`;
 }
 
 function toggleSimModeLayout(isLive) {
-  const findings = $('#sim-findings-strip');
   const ch1 = $('#sim-chapter-faultlines');
   const ch2 = $('#sim-chapter-experiments');
-  const liveOv = $('#sim-live-overview-section');
-  const liveAct = $('#sim-live-actors-section');
-  const liveRec = $('#sim-live-records-section');
   const stageNum = $('#sim-stage-num');
-  const specNum = $('#sim-spec-num');
   const jumpBar = $('#sim-jump-bar');
 
-  if (findings) findings.hidden = isLive;
   if (ch1) ch1.hidden = isLive;
   if (ch2) ch2.hidden = isLive;
-  if (liveOv) liveOv.hidden = !isLive;
-  if (liveAct) liveAct.hidden = !isLive;
-  if (liveRec) liveRec.hidden = !isLive;
-  if (stageNum) stageNum.textContent = isLive ? '2' : '3';
-  if (specNum) specNum.textContent = isLive ? '5' : '4';
+  if (stageNum) stageNum.textContent = isLive ? '5' : '7';
 
   if (jumpBar) {
     jumpBar.innerHTML = isLive
       ? `
-        <a href="#sim-live-overview-section" class="jump-pill" data-tip="Compiled scenario decision question and schedule.">1 · Overview &amp; Schedule</a>
+        <a href="#sim-brief-section" class="jump-pill" data-tip="4-card simulation brief with progressive disclosure for decision, actors, world records, and invariants.">1 · Setup Brief (4 Cards)</a>
         <a href="#sim-stage-section" class="jump-pill" data-tip="Interactive Flow Stage and Causal Architecture graph.">2 · Visual Stage</a>
-        <a href="#sim-live-actors-section" class="jump-pill" data-tip="Actors, 8-dimension behavioral profiles, and live rationales.">3 · Actors &amp; Profiles</a>
-        <a href="#sim-live-records-section" class="jump-pill" data-tip="World records, withheld hidden state, and transition contracts.">4 · World Records &amp; Hidden State</a>
-        <a href="#sim-spec-section" class="jump-pill" data-tip="Enforced invariants, compiler coverage, counterfactual runner, and raw JSON.">5 · Invariants &amp; Raw Spec</a>`
+        <a href="#sim-spec-section" class="jump-pill" data-tip="Counterfactual runner and raw compiled JSON.">3 · Revise / Counterfactual &amp; JSON</a>`
       : `
-        <a href="#sim-chapter-faultlines" class="jump-pill" data-tip="How 26 officials stalled with 0 opposition across 4 national fault lines.">1 · How It Broke (Zero Opposition)</a>
-        <a href="#sim-chapter-experiments" class="jump-pill" data-tip="Controlled experiments: quieter verification monitor downgrade & 4-branch custody fork.">2 · Controlled Experiments</a>
-        <a href="#sim-stage-section" class="jump-pill" data-tip="Interactive Flow Stage replay and clickable Causal Architecture graph.">3 · Visual Stage &amp; Causal Graph</a>
-        <a href="#sim-spec-section" class="jump-pill" data-tip="Verbatim starting prompt, isolation contract, exogenous sources, non-claims, and raw files.">4 · Full Spec, Prompts &amp; Limits</a>`;
+        <a href="#sim-brief-section" class="jump-pill" data-tip="Readable 4-card Setup Brief with inline progressive disclosure for verbatim prompts, all 26 officials, custody receipts, and CSO payloads.">1 · Setup Brief (4 Cards)</a>
+        <a href="#sim-chapter-faultlines" class="jump-pill" data-tip="3 verified findings, 3-round progression bars, and 4 national fault lines with verbatim quotes.">2 · Findings &amp; Fault Lines</a>
+        <a href="#sim-chapter-experiments" class="jump-pill" data-tip="Overt vs. quieter verification monitor downgrade & 4-branch custody fork.">3 · Controlled Experiments</a>
+        <a href="#sim-stage-section" class="jump-pill" data-tip="Interactive Flow Stage replay and clickable Causal Architecture graph.">4 · Visual Stage &amp; Causal Graph</a>
+        <a href="#sim-spec-section" class="jump-pill" data-tip="Counterfactual runner and verbatim trace/JSON files.">5 · Counterfactuals &amp; Raw Trace</a>`;
   }
 }
 
@@ -3521,28 +3507,28 @@ function renderLiveOrDraftSimulation() {
     }
   }
 
-  // Section 1: Overview & Schedule
-  $('#sim-overview-body').innerHTML = `
-    <dl class="overview-grid">
-      <div class="overview-item"><dt>Decision Question</dt><dd>${esc(sc.question || title)}</dd></div>
-      <div class="overview-item"><dt>Scenario Contract</dt><dd><code>${esc(sc.scenario_id || sc.simulation_id || 'general_world_v2')}</code> · <code>general_world_v2</code>${draft ? ` · rev ${esc(draft.revision)}` : ''}</dd></div>
-      <div class="overview-item"><dt>Scheduled Moments (${moments.length})</dt><dd>${moments
+  // Card 1: Overview & Schedule
+  $('#brief-decision-body').innerHTML = `
+    <dl>
+      <div><dt>Decision Question</dt><dd>${esc(sc.question || title)}</dd></div>
+      <div><dt>Scenario Contract</dt><dd><code>${esc(sc.scenario_id || sc.simulation_id || 'general_world_v2')}</code> · <code>general_world_v2</code>${draft ? ` · rev ${esc(draft.revision)}` : ''}</dd></div>
+      <div><dt>Scheduled Moments (${moments.length})</dt><dd>${moments
         .map((m, idx) => `<div><strong>M${idx + 1} (${esc(m.minute ?? 0)}m): ${esc(humanizeId(m.moment_id || m.label || `moment_${idx + 1}`))}</strong></div>`)
         .join('')}</dd></div>
-      <div class="overview-item"><dt>Runtime &amp; Evidence Status</dt><dd>${
+      <div><dt>Runtime Status</dt><dd>${
         run
-          ? `Executed live (${run.model_calls || 0} calls${run.cost ? `, $${Number(run.cost).toFixed(4)} measured` : ''}). Every actor call and world transition is retained below.`
-          : 'Compiled and schema-validated; zero execution calls spent yet. Inspect every actor, hidden record, and invariant below before running.'
+          ? `Executed live (${run.model_calls || 0} calls${run.cost ? `, $${Number(run.cost).toFixed(4)} measured` : ''}).`
+          : 'Compiled and schema-validated; zero execution calls spent yet.'
       }</dd></div>
     </dl>
     <details class="nested-disclosure">
       <summary data-tip="Expand to read the full compiled scenario description and moment-by-moment execution plan.">
-        <span>Full compiled situation &amp; moment-by-moment schedule (${moments.length} moments)</span>
+        <span>Full compiled situation &amp; moment descriptions (${moments.length})</span>
         <span class="tag tag-blue">Expand</span>
       </summary>
       <div class="nested-disclosure-body">
         <div class="verbatim-box">${esc(summary)}</div>
-        <div style="margin-top:10px;display:grid;gap:8px;">
+        <div style="margin-top:8px;display:grid;gap:6px;">
           ${moments
             .map(
               (m, idx) => `
@@ -3556,16 +3542,16 @@ function renderLiveOrDraftSimulation() {
       </div>
     </details>`;
 
-  // Section 2: Visual Stage
+  // Visual Stage
   setStageMode(state.stageMode);
 
-  // Section 3: Actors with full 8-dimension behavioral profiles + memories + live traces
-  const actorsHost = $('#sim-live-actors-body');
-  const actorsTools = $('#sim-live-actors-tools');
+  // Card 2: Actors with full 8-dimension behavioral profiles + memories + live traces
+  const actorsHost = $('#brief-actors-body');
+  const actorsTools = $('#sim-actors-tools');
   if (actorsTools) {
     actorsTools.innerHTML = `
-      <button type="button" class="btn btn-secondary" data-action="expand-all-actors" data-tip="Expand all compiled actor profiles.">Expand all (${people.length})</button>
-      <button type="button" class="btn btn-secondary" data-action="collapse-all-actors" data-tip="Collapse all actor profiles.">Collapse all</button>`;
+      <button type="button" class="chip" data-action="expand-all-actors" data-tip="Expand all compiled actor profiles.">Expand all (${people.length})</button>
+      <button type="button" class="chip" data-action="collapse-all-actors" data-tip="Collapse all actor profiles.">Collapse</button>`;
   }
 
   const profileDims = [
@@ -3652,8 +3638,8 @@ function renderLiveOrDraftSimulation() {
         .join('')
     : '<div class="brief-card sim-card-flat"><p class="meta-text">Actor definitions are embedded in the executed run trace above.</p></div>';
 
-  // Section 4: World Records (public + withheld hidden state) + Sensing/Transports/Channels
-  const recordsHost = $('#sim-live-records-body');
+  // Card 3: World Records (public + withheld hidden state) + Sensing/Transports/Channels
+  const recordsHost = $('#brief-records-body');
   const liveRecMap = new Map((run ? extractLiveRecords(run) : []).map((r) => [r.id, r]));
   const recCards = records
     .map((r) => {
@@ -3711,8 +3697,8 @@ function renderLiveOrDraftSimulation() {
 
   recordsHost.innerHTML = (recCards || '<div class="brief-card sim-card-flat"><p class="meta-text">World records shown in Visual Stage above.</p></div>') + extraMechHtml;
 
-  // Section 5: Enforced Invariants, Compiler Coverage & Assumptions
-  const rulesHost = $('#sim-rules-body');
+  // Card 4: Enforced Invariants, Compiler Coverage & Assumptions
+  const rulesHost = $('#brief-invariants-body');
   rulesHost.innerHTML = `
     <details class="disclosure-card" open>
       <summary data-tip="Structural invariants enforced by the simulation substrate.">
@@ -4169,10 +4155,7 @@ function renderSimulation() {
       </details>
     </article>`;
 
-  // CHAPTER 3: INTERACTIVE VISUAL EXECUTION STAGE
-  setStageMode(state.stageMode);
-
-  // CHAPTER 4: COMPLETE PROGRESSIVE-DISCLOSURE SPECIFICATION, PROMPTS, SOURCES, MECHANISMS & LIMITS
+  // POPULATE THE 4-CARD SETUP BRIEF (WITH PROGRESSIVE DISCLOSURE INSIDE EVERY CARD)
   const mechs = state.data.network.nodes.filter((n) =>
     ['mechanism', 'decision_register', 'allocation_authority'].includes(n.kind),
   );
@@ -4182,81 +4165,137 @@ function renderSimulation() {
     ...(rf?.nonclaims || []).map((t) => ({ src: 'Resource custody fork', text: t })),
   ];
 
-  $('#sim-rules-body').innerHTML = `
-    <details class="disclosure-card">
-      <summary data-tip="Expand to read the exact approval gate, stakes, call breakdown, and verbatim 10-sentence starting situation delivered to all 26 officials.">
-        <span><strong>Approval gate, schedule &amp; verbatim Round-1 starting situation</strong> · 89 model calls (78 coalition · 8 source · 3 CSO)</span>
-        <span class="tag tag-blue">Verbatim input</span>
+  // Card 1: The Decision & Schedule + verbatim starting situation & isolation prompt
+  $('#brief-decision-body').innerHTML = `
+    <dl>
+      <div><dt>Decision question</dt><dd>${esc(sc.decision.question)}</dd></div>
+      <div><dt>Exact approval rule</dt><dd>${esc(sc.decision.approvalRule)}</dd></div>
+      <div><dt>Round structure &amp; calls</dt><dd>${esc(sc.decision.rounds)} · <strong>${sub.modelCalls} model calls</strong> (78 coalition, 8 source, 3 read-only CSO; medium thinking)</dd></div>
+      <div><dt>Stakes</dt><dd>${esc(sc.decision.stakes)}</dd></div>
+    </dl>
+    <details class="nested-disclosure">
+      <summary data-tip="Expand to read the exact 10-sentence starting situation delivered verbatim to all 26 officials in Round 1.">
+        <span>Verbatim shared starting situation (Round-1 input)</span>
+        <span class="tag tag-blue">Verbatim</span>
       </summary>
-      <div class="disclosure-body">
-        <dl class="overview-grid">
-          <div class="overview-item"><dt>Decision Question</dt><dd>${esc(sc.decision.question)}</dd></div>
-          <div class="overview-item"><dt>Exact Approval Gate (Non-LLM Code)</dt><dd>${esc(sc.decision.approvalRule)}</dd></div>
-          <div class="overview-item"><dt>Round Structure</dt><dd>${esc(sc.decision.rounds)}</dd></div>
-          <div class="overview-item"><dt>Stakes</dt><dd>${esc(sc.decision.stakes)}</dd></div>
-        </dl>
-        <p class="meta-text" style="margin:8px 0 4px;"><strong>Verbatim shared starting situation (delivered to all 26 officials):</strong></p>
+      <div class="nested-disclosure-body">
         <div class="verbatim-box">${esc(OUTBREAK_DETAIL.sharedStartingSituation)}</div>
       </div>
     </details>
-    <details class="disclosure-card">
+    <details class="nested-disclosure">
       <summary data-tip="Expand to read the exact representative actor system prompt and strict information-isolation rules from simulation-trace.md.">
-        <span><strong>Exact actor system prompt &amp; information-isolation contract</strong> · no canonical world, hidden state, or peer-memory visibility</span>
-        <span class="tag tag-orange">Isolation contract</span>
+        <span>Exact actor system prompt &amp; isolation contract</span>
+        <span class="tag tag-orange">Prompt</span>
       </summary>
-      <div class="disclosure-body">
+      <div class="nested-disclosure-body">
         <pre class="verbatim-box verbatim-code">${esc(OUTBREAK_DETAIL.representativeSystemPrompt)}</pre>
       </div>
-    </details>
-    <details class="disclosure-card">
-      <summary data-tip="Expand to inspect all 4 exogenous pressure sources and all 7 non-LLM substrate mechanisms in case-network.json.">
-        <span><strong>4 exogenous pressure sources &amp; 7 exact non-LLM mechanisms</strong> · <code>case-network.json</code> (40 nodes · 138 edges)</span>
-        <span class="tag tag-grey">Architecture</span>
+    </details>`;
+
+  // Card 3: World Records & Channels + custody audit commitments & 7 non-LLM mechanisms
+  $('#brief-records-body').innerHTML = `
+    <div class="actor-groups">
+      ${sc.pressures
+        .map(
+          (p) => `
+          <div class="actor-group-row">
+            <strong>${esc(p.channel)} <span class="meta-text">· ${esc(p.timing)}</span></strong>
+            <span>${esc(p.detail)}</span>
+          </div>`,
+        )
+        .join('')}
+    </div>
+    <details class="nested-disclosure">
+      <summary data-tip="Expand to inspect all 6 real resource commitments, custodians, dependencies, and the exact false-claim mismatch caught by code.">
+        <span>Resource custody audit schema (${completeCommitments.length} commitments)</span>
+        <span class="tag tag-blue">Custody</span>
       </summary>
-      <div class="disclosure-body">
-        <h3 style="margin:0 0 8px;font-size:14.5px;">Exogenous pressure channels (8 source model calls)</h3>
-        <div class="official-detail-list" style="margin-bottom:14px;">
-          ${sc.pressures
-            .map(
-              (p) => `
+      <div class="nested-disclosure-body" style="padding-top:8px;">
+        <div class="official-detail-list">
+          ${completeCommitments
+            .map((c, i) => {
+              const fc = falseCommitments[i];
+              return `
               <div class="official-item">
                 <div class="official-item-head">
-                  <strong>${esc(p.channel)}</strong>
-                  <span class="tag ${p.timing.includes('escalate') ? 'tag-orange' : 'tag-blue'}">${esc(p.timing)}</span>
+                  <strong>${esc(humanizeId(c.resource_id))} — ${esc(c.quantity)}</strong>
+                  <span class="tag tag-blue">Verified</span>
                 </div>
-                <p class="official-mandate">${esc(p.detail)} Routed via <code>outbreak_source_delivery</code> with no stance or coalition-gate interface.</p>
-              </div>`,
-            )
-            .join('')}
-        </div>
-        <h3 style="margin:0 0 8px;font-size:14.5px;">Non-LLM substrate mechanisms (0 model calls)</h3>
-        <div class="mechanisms-grid">
-          ${mechs
-            .map((m) => {
-              const edgeCount = state.data.network.edges.filter((e) => e.source === m.id || e.target === m.id).length;
-              return `
-                <article class="mech-card">
-                  <div class="mech-card-head">
-                    <strong>${esc(humanizeId(m.label || m.id))}</strong>
-                    <span class="tag tag-blue">${esc(humanizeId(m.kind))}</span>
-                  </div>
-                  <p>${esc(m.description || '')}</p>
-                  <p class="footnote"><code>${esc(m.id)}</code> · ${edgeCount} edges</p>
-                </article>`;
+                <p class="official-mandate"><strong>Assigned:</strong> ${esc(c.assigned_to)} · <strong>Window:</strong> ${esc(c.availability_window)}</p>
+                <p class="official-mandate meta-text"><strong>Custodian:</strong> <code>${esc(c.custodian_ref)}</code> · <strong>Evidence:</strong> ${(c.verification_evidence_refs || []).map((e) => `<code>${esc(e)}</code>`).join(', ')}</p>
+                ${fc ? `<p class="official-mandate" style="color:#9a3412;"><strong>False claims branch:</strong> <code>custodian_ref="${esc(fc.custodian_ref)}"</code> → rejected by code (<code>${esc(fc.world_outcome)}</code>).</p>` : ''}
+              </div>`;
             })
             .join('')}
         </div>
       </div>
     </details>
-    <details class="disclosure-card">
-      <summary data-tip="Expand to read every explicit scientific limit and non-claim retained across all three Outbreak datasets.">
-        <span><strong>Explicit modeling boundaries &amp; non-claims (${allNonclaims.length})</strong> · what these runs do not establish</span>
-        <span class="tag tag-orange">Scientific limits</span>
+    <details class="nested-disclosure">
+      <summary data-tip="Expand to inspect all 7 exact non-LLM mechanisms, decision registers, and allocation authorities in case-network.json.">
+        <span>Exact non-LLM mechanisms (${mechs.length} substrate entities)</span>
+        <span class="tag tag-grey">Code</span>
       </summary>
-      <div class="disclosure-body">
+      <div class="nested-disclosure-body" style="padding-top:8px;">
+        <div class="official-detail-list">
+          ${mechs
+            .map((m) => {
+              const edgeCount = state.data.network.edges.filter((e) => e.source === m.id || e.target === m.id).length;
+              return `
+                <div class="official-item">
+                  <div class="official-item-head">
+                    <strong>${esc(humanizeId(m.label || m.id))}</strong>
+                    <span class="tag tag-blue">${esc(humanizeId(m.kind))} · ${edgeCount} edges</span>
+                  </div>
+                  <p class="official-mandate">${esc(m.description || '')}</p>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      </div>
+    </details>`;
+
+  // Card 4: Enforced Invariants & Assumptions + CSO observer chain + explicit non-claims
+  $('#brief-invariants-body').innerHTML = `
+    <ul>${sc.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+    <details class="nested-disclosure">
+      <summary data-tip="Expand to inspect all 3 read-only CSO observer outputs (Monitor → Diagnostician → Planner) and their exact JSON payloads.">
+        <span>Read-only CSO observer pipeline (3 stages · ADR-014)</span>
+        <span class="tag tag-grey">3 payloads</span>
+      </summary>
+      <div class="nested-disclosure-body" style="padding-top:8px;">
+        <div class="official-detail-list">
+          ${sub.csoRecords
+            .map((entry, idx) => {
+              const p = entry.payload || {};
+              const title =
+                idx === 0
+                  ? `1 · Monitor · Readiness: ${humanizeId(p.coordination_readiness)}`
+                  : idx === 1
+                    ? `2 · Diagnostician · ${humanizeId(p.mechanism)}`
+                    : `3 · Planner · ${humanizeId(p.action_id)}`;
+              return `
+                <div class="official-item">
+                  <strong>${esc(title)}</strong>
+                  <p class="official-mandate">${esc(p.evidence_summary || p.rationale || '')}</p>
+                  <pre class="verbatim-box verbatim-code" style="margin-top:6px;">${esc(JSON.stringify(entry.payload, null, 2))}</pre>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      </div>
+    </details>
+    <details class="nested-disclosure">
+      <summary data-tip="Expand to read every explicit scientific limit and non-claim retained across all three Outbreak datasets.">
+        <span>Explicit modeling boundaries &amp; non-claims (${allNonclaims.length})</span>
+        <span class="tag tag-orange">Limits</span>
+      </summary>
+      <div class="nested-disclosure-body" style="padding-top:8px;">
         <ul>${allNonclaims.map((n) => `<li><strong>${esc(n.src)}:</strong> ${esc(n.text)}</li>`).join('')}</ul>
       </div>
     </details>`;
+
+  // INTERACTIVE VISUAL EXECUTION STAGE
+  setStageMode(state.stageMode);
 
   const forksRow = $('#real-forks-row');
   if (forksRow) forksRow.hidden = false;
@@ -4983,11 +5022,11 @@ function wireEvents() {
           setView('simulation');
         }
       } else if (act === 'expand-all-actors') {
-        all('#sim-actors-body details.sim-actor-group, #sim-live-actors-body details.sim-actor-group').forEach((d) => {
+        all('#brief-actors-body details.sim-actor-group').forEach((d) => {
           d.open = true;
         });
       } else if (act === 'collapse-all-actors') {
-        all('#sim-actors-body details.sim-actor-group, #sim-live-actors-body details.sim-actor-group').forEach((d) => {
+        all('#brief-actors-body details.sim-actor-group').forEach((d) => {
           d.open = false;
         });
       } else if (act === 'open-group-disclosure') {
