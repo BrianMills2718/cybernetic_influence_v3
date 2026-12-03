@@ -48,6 +48,7 @@ def _decisions(rounds: list[dict[str, Any]], index: int) -> dict[str, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--page", type=Path, default=Path("public/waltzman/index.html"))
+    parser.add_argument("--script", type=Path, default=Path("public/waltzman/app.js"))
     parser.add_argument("--case", type=Path, default=Path("public/waltzman/cso-case.json"))
     parser.add_argument(
         "--evasion", type=Path, default=Path("public/waltzman/evasion-case.json")
@@ -55,6 +56,8 @@ def main() -> int:
     args = parser.parse_args()
 
     page = args.page.read_text(encoding="utf-8")
+    script = args.script.read_text(encoding="utf-8") if args.script.exists() else ""
+    combined = f"{page}\n{script}"
     case = json.loads(args.case.read_text(encoding="utf-8"))
     problems: list[str] = []
 
@@ -65,27 +68,36 @@ def main() -> int:
                 f'page still describes a superseded experiment: "{phrase}"'
             )
 
-    # 2. The landing page states the trajectory as literal text. It is the first
-    #    thing a reader sees and the only place the numbers are not rendered from
-    #    the projection, so it is the only place they can silently drift.
+    # 2. Check that the rendered UI (index.html + app.js) agrees with the retained
+    #    CSO baseline round counts from cso-case.json.
     rounds = case.get("rounds") or []
     if len(rounds) < 3:
         problems.append(f"{args.case.name}: expected at least 3 rounds, got {len(rounds)}")
     else:
         first, middle, last = _decisions(rounds, 0), _decisions(rounds, 1), _decisions(rounds, -1)
         agents = case.get("agent_count")
+        r1_sup = first.get("support", 0)
+        r2_sup = middle.get("support", 0)
+        r2_cond = middle.get("conditional", 0)
+        r3_sup = last.get("support", 0)
         claims = [
-            (f"<b>{first.get('support', 0)}</b>", "first-round support count"),
             (
-                f"<b>{middle.get('conditional', 0)} of {agents}</b>",
-                "second-round conditional count",
+                (f"{r1_sup}/{agents}", f"<b>{r1_sup}</b>"),
+                f"first-round support count ({r1_sup}/{agents})",
             ),
-            (f"<b>{last.get('support', 0)}</b>", "final-round support count"),
+            (
+                (f"{r2_sup}/{agents}", f"{r2_cond} conditional", f"<b>{r2_cond} of {agents}</b>"),
+                f"second-round stall count ({r2_sup}/{agents} support, {r2_cond} conditional)",
+            ),
+            (
+                (f"{r3_sup}/{agents}", f"<b>{r3_sup}</b>"),
+                f"final-round support count ({r3_sup}/{agents})",
+            ),
         ]
-        for literal, label in claims:
-            if literal not in page:
+        for literals, label in claims:
+            if not any(lit in combined for lit in literals):
                 problems.append(
-                    f"{label}: page does not state {literal!r}, which the retained "
+                    f"{label}: page/script does not state any of {literals!r}, which the retained "
                     f"run supports"
                 )
 

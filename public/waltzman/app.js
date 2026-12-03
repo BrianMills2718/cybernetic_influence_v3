@@ -48,6 +48,7 @@ const state = {
   activeLiveMomentIdx: 0, // 0-based index into activeLiveRun.events / moments
   activeLiveSelection: null, // { kind: 'actor' | 'record' | 'moment', id }
   liveComparisons: [], // real live Baseline vs Counterfactual comparison objects
+  runDraftMap: {}, // run_id -> draft_id fallback persisted in localStorage
   setupRevisions: [],
   stageMode: 'flow', // 'flow' | 'causal' (plumbing toggled inside causal via rfPlumbingMode)
   rfPlumbingMode: false, // false = View 2 Causal Architecture, true = raw 40-node Engine Plumbing
@@ -581,7 +582,7 @@ function renderChatThread() {
   if (!thread) return;
 
   const turns = state.chat.turns || [];
-  if (resetBtn) resetBtn.hidden = turns.length === 0;
+  if (resetBtn) resetBtn.hidden = turns.length === 0 && !state.chat.draftId;
   if (buildBtn) {
     buildBtn.textContent = turns.length > 0 ? 'Build simulation from chat →' : 'Build simulation →';
   }
@@ -780,14 +781,17 @@ async function liveBuildScenarioFromPrompt(promptText) {
   try {
     let draftId = state.chat.draftId;
     let expectedRev = Number(state.chat.revision || 0);
+    const hadDialogue = (state.chat.turns || []).length > 0;
 
     if (!draftId) {
       showLiveProgress('Creating typed draft…', 'Contacting V3 general_world_v2 authoring service…');
       const { data: created } = await apiJson('./api/authoring/drafts', { method: 'POST', body: '{}' });
       draftId = created.draft_id;
       expectedRev = Number(created.revision || 0);
-      state.chat.draftId = draftId;
-      state.chat.revision = expectedRev;
+      if (hadDialogue) {
+        state.chat.draftId = draftId;
+        state.chat.revision = expectedRev;
+      }
     }
 
     const compileMessage =
@@ -900,6 +904,8 @@ async function liveApproveAndRunDraft(draftDoc) {
   });
   const runId = resp.data?.run_id;
   if (!runId) throw new Error('Server did not return a run_id');
+  state.runDraftMap[runId] = draftId;
+  persistStorage();
   if (resp.data?.status === 'completed') return resp.data;
   return await pollLiveRun(runId);
 }
@@ -942,21 +948,60 @@ async function liveRunCounterfactual(changeText, hypothesisText) {
   state.api.busy = true;
   try {
     const baseRun = state.activeLiveRun;
-    const draftId = state.activeDraft?.draft_id || baseRun?.authoring?.draft_id;
-    if (!draftId) {
-      throw new Error('This retained server run does not have an editable authoring draft attached.');
+    let draftId = state.activeDraft?.draft_id || baseRun?.authoring?.draft_id || state.runDraftMap[baseRun?.run_id];
+    let rev = 0;
+    let cfPrompt = `Counterfactual change: ${changeText}. Keep the same actors, moments, and decision registers so outcomes can be compared directly against baseline.`;
+
+    if (draftId) {
+      try {
+        const { data: latestDraft } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}`);
+        if (latestDraft) {
+          state.activeDraft = latestDraft;
+          rev = Number(latestDraft.revision || 0);
+        } else {
+          draftId = null;
+        }
+      } catch (_) {
+        draftId = null;
+      }
     }
-    const { data: latestDraft } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}`);
-    if (!latestDraft) throw new Error(`Could not load draft ${draftId} for counterfactual revision.`);
-    state.activeDraft = latestDraft;
-    const rev = Number(latestDraft.revision || 0);
-    showLiveProgress('Step 1/2 · Compiling counterfactual edit…', `Revising ${draftId} (rev ${rev} → ${rev + 1}) with "${changeText}" (~1–2 min).`);
+
+    if (!draftId) {
+      // Seed a new counterfactual draft from the reopened run's own authoring & records
+      showLiveProgress('Step 1/2 · Creating counterfactual draft…', `Seeding a new draft from ${baseRun.run_id} with "${changeText}" (~1–2 min).`);
+      const { data: created } = await apiJson('./api/authoring/drafts', { method: 'POST', body: '{}' });
+      draftId = created.draft_id;
+      rev = Number(created.revision || 0);
+      const peopleSummary = (baseRun.authoring?.people || [])
+        .map((p) => `${p.label || p.entity_id} (${p.position || p.entity_id})`)
+        .join('; ');
+      const recSummary = extractLiveRecords(baseRun)
+        .map((r) => `${r.label} [${r.id}]`)
+        .join('; ');
+      const momentSummary = (baseRun.moments || baseRun.events || [])
+        .map((m, idx) => `M${idx + 1} (${m.minute ?? 0}m): ${humanizeId(m.event_id || m.moment_id || `moment_${idx + 1}`)}`)
+        .join('; ');
+      cfPrompt = [
+        `Recreate this coordination scenario cleanly for a counterfactual comparison:`,
+        `Title: ${baseRun.headline || baseRun.authoring?.title || 'Coordination Simulation'}.`,
+        `Situation: ${baseRun.authoring?.description || baseRun.summary || ''}`,
+        peopleSummary ? `Actors (preserve exact roles and IDs where possible): ${peopleSummary}.` : '',
+        recSummary ? `World records & decision registers (preserve record IDs so state diffs align): ${recSummary}.` : '',
+        momentSummary ? `Scheduled moments: ${momentSummary}.` : '',
+        `Counterfactual change to apply: ${changeText}.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    } else {
+      showLiveProgress('Step 1/2 · Compiling counterfactual edit…', `Revising ${draftId} (rev ${rev} → ${rev + 1}) with "${changeText}" (~1–2 min).`);
+    }
+
     const resp = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         expected_revision: rev,
         message_id: `cf_${Date.now().toString(36)}`,
-        message: `Counterfactual change: ${changeText}. Keep the same actors, moments, and decision registers so outcomes can be compared directly against baseline.`,
+        message: cfPrompt,
         model,
         reasoning_effort: thinking,
         mode: 'configure',
@@ -1003,7 +1048,7 @@ async function openExistingLiveRun(runId) {
     state.activeLiveMomentIdx = 0;
     state.activeLiveSelection = null;
     state.rfSelection = null;
-    const draftId = runDoc?.authoring?.draft_id;
+    const draftId = runDoc?.authoring?.draft_id || state.runDraftMap[runId];
     if (draftId) {
       try {
         const { data: d } = await apiJson(`./api/authoring/drafts/${encodeURIComponent(draftId)}`);
@@ -1030,6 +1075,7 @@ function loadSavedFromStorage() {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.customVariants)) state.customVariants = parsed.customVariants;
     if (Array.isArray(parsed.savedExercises)) state.savedExercises = parsed.savedExercises;
+    if (parsed.runDraftMap && typeof parsed.runDraftMap === 'object') state.runDraftMap = parsed.runDraftMap;
   } catch (_) {}
 }
 
@@ -1040,6 +1086,7 @@ function persistStorage() {
       JSON.stringify({
         customVariants: state.customVariants.slice(0, 6),
         savedExercises: state.savedExercises.slice(0, 8),
+        runDraftMap: state.runDraftMap,
       }),
     );
   } catch (_) {}
@@ -1199,7 +1246,9 @@ function buildMockScenarioFromPrompt(promptText) {
 /* ---------- Page 2: Unified Simulation Helpers (Story + Round Pills + View Strip) ---------- */
 function renderRoundPills() {
   const host = $('#round-pills');
+  const playBtn = $('#stage-play-btn');
   if (!host) return;
+  if (playBtn) playBtn.hidden = Boolean(state.activeDraft && !state.activeLiveRun);
   if (state.activeLiveRun) {
     const moments = state.activeLiveRun.moments || state.activeLiveRun.events || [];
     host.innerHTML = moments
@@ -3027,7 +3076,7 @@ function cleanLiveNodeDescription(desc) {
         if (parsed.summary) return String(parsed.summary);
         return Object.entries(parsed)
           .slice(0, 3)
-          .map(([k, v]) => `${humanizeId(k)}: ${v}`)
+          .map(([k, v]) => `${humanizeId(k)}: ${formatLiveValue(v, 48)}`)
           .join(' · ');
       }
     } catch (_) {}
@@ -3566,7 +3615,13 @@ function renderLiveOrDraftSimulation() {
           label: r.label,
           public_state: Object.entries(r.state || {}).map(([key, value]) => ({ key, value })),
           hidden_state: (r.hiddenKeys || []).map((key) => ({ key, value: '(withheld)' })),
-          visible_to_actor_ids: [],
+          visible_to_actor_ids: [
+            ...new Set(
+              (run?.edges || [])
+                .filter((e) => e.kind === 'authorized_access' && e.source === r.id)
+                .map((e) => e.target),
+            ),
+          ],
         }));
   const invariants = sc.declared_invariants || [];
   const assumptions = sc.fidelity_assumptions || [];
@@ -5348,6 +5403,7 @@ function wireEvents() {
     }
 
     if (e.target.closest('#stage-play-btn')) {
+      if (state.activeDraft && !state.activeLiveRun) return;
       if (state.stagePlayTimer) {
         stopStagePlay();
       } else {
@@ -5393,6 +5449,10 @@ function wireEvents() {
     if (starterBtn) {
       const key = starterBtn.dataset.starter;
       if (STARTER_PROMPTS[key]) {
+        if ((state.chat.turns || []).length === 0) {
+          state.chat.draftId = null;
+          state.chat.revision = 0;
+        }
         const box = $('#start-prompt');
         if (box) {
           box.value = STARTER_PROMPTS[key];

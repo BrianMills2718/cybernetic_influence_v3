@@ -3,19 +3,21 @@ doc_role: execution_goal
 authority: continuous_execution
 status: active
 created: 2026-07-27
-updated: 2026-11-19
+updated: 2026-12-03
 supersedes: earlier comparison-centered and configurable Waltzman-Levin goals as the active product frontier; retained below as baseline evidence
 ---
 
 # Generalizable Socio-Technical Simulation System Goal
 
-## Current override — replacement-first platform gate (2026-09-30)
+## Current status — public Red-Team Coordination Lab (2026-12-03)
 
-> **2026-11-19: gate closed as access failure; this repository is frozen.** Simudyne never replied to the 2026-09-30
-> access request ([plan 039](plans/039-simudyne-replacement-trial.md)). No new simulator work happens here. The public
-> demo at https://brianmills.dev/waltzman/ (backend `personal-vps/apps/waltzman`) keeps running as the retained
-> example. Waltzman demo work continues in `world-substrate` (World Builder, Waltzman Coordination Lab), which runs
-> on Concordia, the fallback this gate named (Brian, 2026-11-19: "go").
+> **2026-12-03: freeze lifted; public workbench live at <https://brianmills.dev/waltzman/>.** The earlier 2026-11-19
+> freeze (adopted after Simudyne never replied to the 2026-09-30 access request in [plan 039](plans/039-simudyne-replacement-trial.md))
+> was lifted on 2026-12-03 after a direct kill-test showed stock Concordia without typed world records or deterministic
+> gates degenerated into checklist roleplay, whereas this repository's `general_world_v2` substrate produced clean causal
+> divergence. The live public Red-Team Coordination Lab is deployed at <https://brianmills.dev/waltzman/> (backend
+> `personal-vps/apps/waltzman`, Cloudflare Worker `waltzman-retained-review`). Next gate: real-user feedback from Brian
+> and Rand Waltzman before starting another build cycle. See [ROADMAP](ROADMAP.md) and [../.project-brain/now.md](../.project-brain/now.md).
 
 **Until 2026-11-19 this was the active execution gate; it superseded generalized-simulator feature work below without deleting the prior evidence.**
 

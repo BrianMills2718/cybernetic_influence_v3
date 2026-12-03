@@ -28,27 +28,33 @@ surfaces:
     lifecycle: canonical
     source_path: public/waltzman
     purpose: >-
-      Public Red-Team Coordination Lab for Rand Waltzman: 4-page workflow
-      (Start, Setup, Exercise, Compare) wired to live general_world_v2
-      authoring and execution APIs with Flow Stage, Causal Architecture,
-      optional Engine Plumbing toggle, and instant retained outbreak evidence.
+      Public Red-Team Coordination Lab for Rand Waltzman: 3-page workflow
+      (1 · Start, 2 · Simulation, 3 · Compare) wired to live general_world_v2
+      conversational authoring (discuss + configure) and execution APIs with
+      4-Card Setup Brief, Flow Stage, Causal Architecture, optional Engine
+      Plumbing toggle, live counterfactual comparison, and instant retained
+      outbreak evidence.
     entrypoints:
       production: https://brianmills.dev/waltzman/
     run_commands:
-      deploy: ~/code2/personal-vps/apps/waltzman/deploy.sh ~/code2/cybernetic_influence_v3
-      build_dataset: python scripts/build_public_waltzman_dataset.py
-      capture: python scripts/capture_waltzman_demo.py
-      verify: python scripts/verify_demo_ui.py
+      deploy_static: npx --yes wrangler@4.131.1 deploy --config deploy/cloudflare/waltzman-static/wrangler.jsonc
+      deploy_backend: ~/code2/personal-vps/apps/waltzman/deploy.sh ~/code2/cybernetic_influence_v3
+      verify_claims: python scripts/check_page_claims_match_evidence.py
+      verify_controls: python scripts/check_primary_controls_visible.py --base-url https://brianmills.dev/waltzman/
     data_boundary:
-      deployment: Served by personal-vps container (`public_waltzman:app`)
-        backed by live OpenRouter (`gpt-6.1-sol`) with daily spend caps
-        (`/api/public-limits`) plus retained outbreak JSON evidence.
+      deployment: Static frontend served by Cloudflare Worker
+        `waltzman-retained-review` (`deploy/cloudflare/waltzman-static/wrangler.jsonc`),
+        proxying `/waltzman/api/*` to the `personal-vps` container
+        (`public_waltzman:app`) backed by live OpenRouter (`gpt-6.1-sol`) with
+        daily spend caps (`/api/public-limits`) plus retained outbreak JSON evidence.
       audience: Public/external. The separate operator-review app at
         `/cybernetic-influence/` was deliberately retired on 2026-09-06; it is
         not an outage-recovery target and must not be republished without a new
         operator-access decision. The public surface is this bounded Waltzman
         workbench.
     provenance:
+      - deploy/cloudflare/waltzman-static/wrangler.jsonc
+      - deploy/cloudflare/waltzman-static/index.js
       - src/cybernetic_influence/public_waltzman.py
       - public/waltzman/index.html
       - public/waltzman/app.js
