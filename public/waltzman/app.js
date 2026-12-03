@@ -2957,16 +2957,24 @@ function renderReactFlowSubstrate() {
 function extractLiveRecords(run) {
   const gs = run?.general_simulation || {};
   const recMap = gs?.final_state?.records || {};
-  const list = Object.entries(recMap).map(([id, rec]) => ({
-    id,
-    kind: rec?.kind || 'record',
-    label: rec?.label || humanizeId(id),
-    state: rec?.state || {},
-    hiddenKeys: Object.keys(rec?.hidden_state || {}),
-  }));
+  const personIds = new Set(
+    [
+      ...(run?.authoring?.people || []).map((p) => p.entity_id),
+      ...(run?.nodes || []).filter((n) => n.kind === 'person').map((n) => n.id),
+    ].filter(Boolean),
+  );
+  const list = Object.entries(recMap)
+    .filter(([id, rec]) => !personIds.has(id) && rec?.kind !== 'person')
+    .map(([id, rec]) => ({
+      id,
+      kind: rec?.kind || 'record',
+      label: rec?.label || humanizeId(id),
+      state: rec?.state || {},
+      hiddenKeys: Object.keys(rec?.hidden_state || {}),
+    }));
   if (list.length) return list;
   return (run?.nodes || [])
-    .filter((n) => n.state && typeof n.state === 'object' && n.kind !== 'person')
+    .filter((n) => n.state && typeof n.state === 'object' && n.kind !== 'person' && !personIds.has(n.id))
     .map((n) => ({ id: n.id, kind: n.kind || 'record', label: n.label || humanizeId(n.id), state: n.state, hiddenKeys: [] }));
 }
 
@@ -3739,20 +3747,25 @@ function renderLiveOrDraftSimulation() {
 
   // Card 4: Enforced Invariants, Compiler Coverage & Assumptions
   const rulesHost = $('#brief-invariants-body');
+  const hasInvOrAssump = invariants.length > 0 || assumptions.length > 0;
   rulesHost.innerHTML = `
-    <details class="disclosure-card" open>
-      <summary data-tip="Structural invariants enforced by the simulation substrate.">
-        <span><strong>Enforced invariants (${invariants.length}) &amp; Fidelity assumptions (${assumptions.length})</strong></span>
-        <span class="tag tag-blue">Spec</span>
-      </summary>
-      <div class="disclosure-body">
-        ${invariants.length ? `<p class="meta-text" style="margin:0 0 6px;"><strong>Declared invariants:</strong></p><ul>${invariants.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
-        ${assumptions.length ? `<p class="meta-text" style="margin:10px 0 6px;"><strong>Fidelity assumptions:</strong></p><ul>${assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-      </div>
-    </details>
+    ${
+      hasInvOrAssump
+        ? `<details class="disclosure-card" open>
+            <summary data-tip="Structural invariants enforced by the simulation substrate.">
+              <span><strong>Enforced invariants (${invariants.length}) &amp; Fidelity assumptions (${assumptions.length})</strong></span>
+              <span class="tag tag-blue">Spec</span>
+            </summary>
+            <div class="disclosure-body">
+              ${invariants.length ? `<p class="meta-text" style="margin:0 0 6px;"><strong>Declared invariants:</strong></p><ul>${invariants.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+              ${assumptions.length ? `<p class="meta-text" style="margin:10px 0 6px;"><strong>Fidelity assumptions:</strong></p><ul>${assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+            </div>
+          </details>`
+        : ''
+    }
     ${
       coverageItems.length
-        ? `<details class="disclosure-card">
+        ? `<details class="disclosure-card" ${hasInvOrAssump ? '' : 'open'}>
             <summary data-tip="Expand to inspect how the trusted compiler classified every requested mechanism (exact code vs coarse LLM vs descriptive).">
               <span><strong>Compiler execution coverage (${coverageItems.length} mechanisms audited)</strong></span>
               <span class="tag tag-orange">Coverage</span>
