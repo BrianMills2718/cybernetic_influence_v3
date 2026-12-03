@@ -5,6 +5,10 @@
   "workers_dev": false,
   "routes": [
     {
+      "pattern": "brianmills.dev/waltzman",
+      "zone_name": "brianmills.dev"
+    },
+    {
       "pattern": "brianmills.dev/waltzman/*",
       "zone_name": "brianmills.dev"
     }
