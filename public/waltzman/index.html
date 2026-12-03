@@ -16,8 +16,8 @@
   <meta name="description" content="Inspect how a 26-official multinational outbreak coalition stalls with zero opposition, how quieter pressure fools a detection cell, and how deterministic custody checks separate resources from legitimacy.">
   <title>Red-Team Coordination Lab</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam5">
-  <link rel="stylesheet" href="assets/styles.css?v=redteam5">
+  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam6">
+  <link rel="stylesheet" href="assets/styles.css?v=redteam6">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -63,67 +63,100 @@
     </div>
 
     <!-- =====================================================================
-         PAGE 1 (DEFAULT LANDING): OUTBREAK STUDY / UNIFIED SIMULATION VIEW
+         PAGE 2: UNIFIED SIMULATION (4-CARD SETUP BRIEF + RESULTS + VISUAL STAGE)
          ===================================================================== -->
     <section id="view-simulation" class="view" hidden aria-labelledby="sim-title">
-      <div class="study-hero" id="sim-hero-box">
-        <div class="study-hero-top">
-          <div>
-            <div class="provenance-row" id="sim-provenance"></div>
-            <h1 id="sim-title">Cross-Border Outbreak Compact</h1>
-            <p class="lead" id="sim-summary"></p>
-          </div>
-          <div class="page-header-actions" id="sim-header-actions">
-            <button type="button" id="sim-run-btn" class="btn btn-primary" hidden data-action="run-live-draft" data-tip="Approve this compiled specification and execute every actor live.">Run live simulation →</button>
-            <button type="button" id="sim-compare-btn" class="btn btn-secondary" data-action="jump-to-compare" data-tip="Open full actor-by-actor side-by-side counterfactual tables.">Full actor diffs →</button>
-            <button type="button" class="btn btn-primary" data-nav="build" data-tip="Build and run your own coordination scenario via dialogue.">Build your own →</button>
-          </div>
+      <div class="page-header compact-header" id="sim-hero-box">
+        <div>
+          <div class="provenance-row" id="sim-provenance"></div>
+          <h1 id="sim-title">Cross-Border Outbreak Compact</h1>
+          <p class="lead" id="sim-summary"></p>
         </div>
-
-        <div id="sim-revision-log" class="revision-strip" hidden></div>
-
-        <!-- 3 CONCRETE FINDINGS (OUTBREAK STUDY) -->
-        <div id="sim-findings-strip" class="findings-grid" aria-label="Three verified coordination-security findings"></div>
+        <div class="page-header-actions" id="sim-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="build" data-tip="Return to Start to talk through or build another scenario.">← Back to Start</button>
+          <button type="button" id="sim-run-btn" class="btn btn-primary" hidden data-action="run-live-draft" data-tip="Approve this compiled specification and execute every actor live.">Run live simulation →</button>
+          <button type="button" id="sim-compare-btn" class="btn btn-primary" data-action="jump-to-compare" data-tip="Open full actor-by-actor side-by-side counterfactual tables.">Compare runs →</button>
+        </div>
       </div>
 
-      <!-- Quick chapter jump bar -->
-      <nav class="section-jump-bar" id="sim-jump-bar" aria-label="Simulation chapters"></nav>
+      <div id="sim-revision-log" class="revision-strip" hidden></div>
 
-      <!-- OUTBREAK CHAPTER 1: HOW THE COALITION FROZE WITHOUT OPPOSITION -->
-      <section id="sim-chapter-faultlines" class="sim-section" aria-labelledby="ch1-heading">
-        <div class="sim-section-head">
-          <span class="brief-num">1</span>
-          <div class="sim-section-head-main">
-            <div>
-              <h2 id="ch1-heading">How the coalition froze with zero opposition</h2>
-              <p class="meta-text">Four jurisdictions paused on four different local prerequisites — nobody opposed the compact, yet support fell from 26/26 to 6/26 and failed the deterministic ≥13 gate</p>
-            </div>
-          </div>
+      <!-- Quick section jump bar -->
+      <nav class="section-jump-bar" id="sim-jump-bar" aria-label="Simulation sections"></nav>
+
+      <!-- THE READABLE 4-CARD SIMULATION BRIEF (WITH PROGRESSIVE DISCLOSURE INSIDE EVERY CARD) -->
+      <section id="sim-brief-section" class="sim-section" aria-label="Simulation specification brief">
+        <div class="setup-grid">
+          <article class="brief-card">
+            <header class="brief-card-head">
+              <span class="brief-num">1</span>
+              <div>
+                <h2 id="brief-card1-title">The Decision &amp; Schedule</h2>
+                <p id="brief-card1-sub">Decision structure, timing, pass/fail gates, and verbatim inputs</p>
+              </div>
+            </header>
+            <div id="brief-decision-body" class="brief-body"></div>
+          </article>
+
+          <article class="brief-card">
+            <header class="brief-card-head" style="justify-content:space-between;width:100%;">
+              <div style="display:flex;align-items:flex-start;gap:12px;">
+                <span class="brief-num">2</span>
+                <div>
+                  <h2 id="brief-card2-title">Actors &amp; Local Context</h2>
+                  <p id="brief-card2-sub">Click any group or actor to expand mandates, contexts, and rationales</p>
+                </div>
+              </div>
+              <div class="sim-section-tools" id="sim-actors-tools"></div>
+            </header>
+            <div id="brief-actors-body" class="brief-body"></div>
+          </article>
+
+          <article class="brief-card">
+            <header class="brief-card-head">
+              <span class="brief-num">3</span>
+              <div>
+                <h2 id="brief-card3-title">World Records &amp; Channels</h2>
+                <p id="brief-card3-sub">Typed state registers, withheld hidden state, exogenous signals &amp; custody audits</p>
+              </div>
+            </header>
+            <div id="brief-records-body" class="brief-body"></div>
+          </article>
+
+          <article class="brief-card">
+            <header class="brief-card-head">
+              <span class="brief-num">4</span>
+              <div>
+                <h2 id="brief-card4-title">Enforced Invariants &amp; Assumptions</h2>
+                <p id="brief-card4-sub">Structural constraints, read-only observers, and explicit modeling boundaries</p>
+              </div>
+            </header>
+            <div id="brief-invariants-body" class="brief-body"></div>
+          </article>
         </div>
-
-        <!-- 3-Round visual progression -->
-        <div id="outbreak-round-bars" class="round-progress-grid"></div>
-
-        <!-- 4 National Fault Lines + Regional Legal vs Science -->
-        <div id="outbreak-faultlines-grid" class="faultlines-grid"></div>
-
-        <!-- Expandable All 26 Officials -->
-        <div class="sim-section-head" style="margin-top:18px;margin-bottom:10px;">
-          <div class="sim-section-head-main">
-            <div>
-              <h3 style="margin:0;font-size:15.5px;">Drill down: all 26 officials across 5 groups</h3>
-              <p class="meta-text" style="margin:2px 0 0;">Every official's verbatim mandate, institutional context, and Round 1–3 rationales</p>
-            </div>
-            <div class="sim-section-tools" id="sim-actors-tools"></div>
-          </div>
-        </div>
-        <div id="sim-actors-body" class="disclosure-stack"></div>
       </section>
 
-      <!-- OUTBREAK CHAPTER 2: THE TWO CONTROLLED EXPERIMENTS -->
+      <!-- OUTBREAK RESULTS: 3 FINDINGS, 3-ROUND PROGRESSION & 4 NATIONAL FAULT LINES -->
+      <section id="sim-chapter-faultlines" class="sim-section" aria-labelledby="ch1-heading">
+        <div class="sim-section-head">
+          <span class="brief-num">5</span>
+          <div>
+            <h2 id="ch1-heading">What happened: 3 findings &amp; the 4 national fault lines</h2>
+            <p class="meta-text">Zero officials opposed the compact, yet incompatible local prerequisites dropped support from 26/26 to 6/26 and failed the deterministic ≥13 gate</p>
+          </div>
+        </div>
+
+        <div id="sim-findings-strip" class="findings-grid" style="margin-top:0;margin-bottom:16px;" aria-label="Three verified coordination-security findings"></div>
+
+        <div id="outbreak-round-bars" class="round-progress-grid"></div>
+
+        <div id="outbreak-faultlines-grid" class="faultlines-grid"></div>
+      </section>
+
+      <!-- OUTBREAK CONTROLLED EXPERIMENTS -->
       <section id="sim-chapter-experiments" class="sim-section" aria-labelledby="ch2-heading">
         <div class="sim-section-head">
-          <span class="brief-num">2</span>
+          <span class="brief-num">6</span>
           <div>
             <h2 id="ch2-heading">Two controlled counterfactual experiments on the same coalition</h2>
             <p class="meta-text">What happens when pressure turns polite and narrow, and what happens when you fork from Round 2 with real vs. fabricated resource packages</p>
@@ -132,22 +165,10 @@
         <div id="outbreak-experiments-body" class="experiments-stack"></div>
       </section>
 
-      <!-- LIVE AUTHORED SCENARIO OVERVIEW (SHOWN ONLY FOR LIVE DRAFTS/RUNS) -->
-      <section id="sim-live-overview-section" class="sim-section" hidden aria-labelledby="sim-overview-heading">
-        <div class="sim-section-head">
-          <span class="brief-num">1</span>
-          <div>
-            <h2 id="sim-overview-heading">Decision, Schedule &amp; Compiled Situation</h2>
-            <p class="meta-text">Compiled general_world_v2 contract, scheduled moments, and runtime status</p>
-          </div>
-        </div>
-        <div id="sim-overview-body" class="brief-card sim-card-flat"></div>
-      </section>
-
-      <!-- CHAPTER 3 (OR LIVE SECTION 2): INTERACTIVE VISUAL EXECUTION STAGE -->
+      <!-- INTERACTIVE VISUAL EXECUTION STAGE -->
       <section id="sim-stage-section" class="sim-section" aria-labelledby="sim-stage-heading">
         <div class="sim-section-head">
-          <span class="brief-num" id="sim-stage-num">3</span>
+          <span class="brief-num" id="sim-stage-num">7</span>
           <div>
             <h2 id="sim-stage-heading">Interactive Visual Execution Stage</h2>
             <p class="meta-text" id="sim-stage-sub">Replay all 26 officials, 78 messages, and deterministic gate checks round-by-round, or click any node and edge on the Causal Architecture graph</p>
@@ -231,42 +252,8 @@
         <section id="detail-drawer" class="detail-drawer" aria-live="polite" aria-label="Selected substrate item details"></section>
       </section>
 
-      <!-- LIVE AUTHORED ACTORS & RECORDS (SHOWN ONLY FOR LIVE DRAFTS/RUNS) -->
-      <section id="sim-live-actors-section" class="sim-section" hidden aria-labelledby="sim-live-actors-heading">
-        <div class="sim-section-head">
-          <span class="brief-num">3</span>
-          <div class="sim-section-head-main">
-            <div>
-              <h2 id="sim-live-actors-heading">Actors, Behavioral Profiles &amp; Private Memories</h2>
-              <p class="meta-text">Expand any actor to inspect their 8-dimension behavioral profile, initial memories, and live turn-by-turn actions</p>
-            </div>
-            <div class="sim-section-tools" id="sim-live-actors-tools"></div>
-          </div>
-        </div>
-        <div id="sim-live-actors-body" class="disclosure-stack"></div>
-      </section>
-
-      <section id="sim-live-records-section" class="sim-section" hidden aria-labelledby="sim-live-records-heading">
-        <div class="sim-section-head">
-          <span class="brief-num">4</span>
-          <div>
-            <h2 id="sim-live-records-heading">World Records, Hidden State &amp; Transition Contracts</h2>
-            <p class="meta-text">Public fields, withheld hidden state, actor visibility rules, and executable contracts</p>
-          </div>
-        </div>
-        <div id="sim-live-records-body" class="disclosure-stack"></div>
-      </section>
-
-      <!-- CHAPTER 4 (OR LIVE SECTION 5): COMPLETE SPECIFICATION, VERBATIM PROMPTS, LIMITS & RAW PROVENANCE -->
-      <section id="sim-spec-section" class="sim-section" aria-labelledby="sim-spec-heading">
-        <div class="sim-section-head">
-          <span class="brief-num" id="sim-spec-num">4</span>
-          <div>
-            <h2 id="sim-spec-heading">Full Specification, Verbatim Prompts &amp; Modeling Limits</h2>
-            <p class="meta-text" id="sim-spec-sub">Everything needed to audit how this simulation was constructed, constrained, and evaluated</p>
-          </div>
-        </div>
-        <div id="sim-rules-body" class="disclosure-stack"></div>
+      <!-- COUNTERFACTUAL RUNNER & RAW PROVENANCE -->
+      <section id="sim-spec-section" class="sim-section" aria-labelledby="whatif-title">
 
         <!-- REVISE SPEC OR RUN COUNTERFACTUAL -->
         <section class="whatif-card" id="whatif-card" aria-labelledby="whatif-title">
@@ -562,7 +549,7 @@
 
   <div id="ui-tooltip" class="ui-tooltip" role="tooltip" hidden></div>
 
-  <script src="assets/graph-canvas.js?v=redteam5" defer></script>
-  <script src="assets/app.js?v=redteam5" defer></script>
+  <script src="assets/graph-canvas.js?v=redteam6" defer></script>
+  <script src="assets/app.js?v=redteam6" defer></script>
 </body>
 </html>
