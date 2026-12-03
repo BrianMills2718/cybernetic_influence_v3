@@ -555,15 +555,14 @@ async function bootApi() {
       state.api.limits = await limRes.value.json();
     }
     if (runsRes.status === 'fulfilled' && runsRes.value.ok) {
-      const list = await runsRes.value.json();
-      if (Array.isArray(list)) {
-        state.api.serverRuns = list.filter(
-          (r) =>
-            r &&
-            r.status === 'completed' &&
-            (r.profile === 'general_world_v2' || r.profile === 'general_world_v1' || r.execution_contract === 'general_world_v2'),
-        );
-      }
+      const raw = await runsRes.value.json();
+      const list = Array.isArray(raw) ? raw : Array.isArray(raw?.runs) ? raw.runs : [];
+      state.api.serverRuns = list.filter(
+        (r) =>
+          r &&
+          r.status === 'completed' &&
+          (r.profile === 'general_world_v2' || r.profile === 'general_world_v1' || r.execution_contract === 'general_world_v2'),
+      );
     }
   } catch (err) {
     state.api.liveReady = false;
@@ -571,6 +570,7 @@ async function bootApi() {
   }
   syncModelAndThinkingControls();
   updateLiveStatusBadge();
+  if (state.view === 'build') renderStart();
 }
 
 function renderChatThread() {
@@ -1089,22 +1089,9 @@ function renderStart() {
   const items = [
     ...liveRunItems,
     {
-      title: 'Cross-Border Outbreak Compact (run_5010214f2466)',
-      meta: 'Retained V3 substrate · 26 officials × 3 rounds · 78 coordination messages · 40 entities',
-      tag: '<span class="tag tag-blue">Retained</span>',
-      actionLabel: 'Open simulation',
-      onClick: () => {
-        state.activeLiveRun = null;
-        state.activeDraft = null;
-        state.activeScenario = structuredClone(STARTERS.outbreak);
-        state.setupRevisions = [];
-        setView('simulation');
-      },
-    },
-    {
-      title: 'Overt vs. Quieter Verification (same baseline run)',
-      meta: 'run_5010214f2466 vs. run_76dae6d4a9a7 · deeper 0/26 stall rated "degrading"',
-      tag: '<span class="tag tag-blue">Retained pair</span>',
+      title: 'Overt vs. Quieter Verification (Outbreak comparison)',
+      meta: 'Same 26 officials & CSO observer cell · quieter requests caused a deeper 0/26 freeze while the monitor downgraded severity to "degrading"',
+      tag: '<span class="tag tag-orange">Counterfactual pair</span>',
       actionLabel: 'Compare pair',
       onClick: () => {
         state.activeCompareId = 'evasion_pair';
@@ -1112,9 +1099,9 @@ function renderStart() {
       },
     },
     {
-      title: 'Resource Custody Fork Experiment (separate 4-branch exp.)',
-      meta: 'outbreak_resource_forks_20260810214211 · Shared R2: 23 conditional / 3 defer · Custody audit',
-      tag: '<span class="tag tag-blue">Retained fork</span>',
+      title: 'Resource Custody Fork Experiment (4 parallel branches)',
+      meta: 'Shared Round-2 checkpoint (23 conditional / 3 defer) · code rejected 6/6 fabricated claims; verified gear alone held 24 conditional / 0 support',
+      tag: '<span class="tag tag-blue">Custody fork</span>',
       actionLabel: 'Compare branches',
       onClick: () => {
         state.activeCompareId = 'complete_vs_none';
@@ -1140,7 +1127,7 @@ function renderStart() {
     })),
   ];
 
-  $('#saved-count').textContent = `${items.length} exercise${items.length === 1 ? '' : 's'}`;
+  $('#saved-count').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
   list.innerHTML = items
     .map(
       (item, idx) => `
@@ -1203,7 +1190,7 @@ function renderRoundPills() {
     host.innerHTML = moments
       .map(
         (m, idx) =>
-          `<button type="button" class="round-pill ${state.activeLiveMomentIdx === idx ? 'is-active' : ''}" data-live-moment="${idx}" data-tip="Inspect Moment ${idx + 1} (${esc(humanizeId(m.moment_id || m.label || `moment_${idx + 1}`))}) actor actions and state.">M${idx + 1}${m.minute !== undefined ? ` · ${m.minute}m` : ''}</button>`,
+          `<button type="button" class="round-pill ${state.activeLiveMomentIdx === idx ? 'is-active' : ''}" data-live-moment="${idx}" data-tip="Inspect Moment ${idx + 1} (${esc(humanizeId(m.event_id || m.moment_id || m.label || `moment_${idx + 1}`))}) actor actions and state.">M${idx + 1}${m.minute !== undefined ? ` · ${m.minute}m` : ''}</button>`,
       )
       .join('');
     return;
@@ -1238,11 +1225,11 @@ function renderStoryStrip() {
   if (state.activeLiveRun) {
     const run = state.activeLiveRun;
     const moments = run.moments || run.events || [];
-    const cols = moments.slice(0, 3);
+    const cols = moments.slice(0, 4);
     strip.innerHTML = cols
       .map((m, idx) => {
-        const label = humanizeId(m.moment_id || m.label || `moment_${idx + 1}`);
-        const summary = m.summary || m.description || m.stated_rationale || 'Adjudicated world transition.';
+        const label = humanizeId(m.event_id || m.moment_id || m.label || `moment_${idx + 1}`);
+        const summary = m.narrative || m.summary || m.description || m.stated_rationale || 'Adjudicated world transition.';
         const accepted = m.accepted !== false;
         return `
           ${idx > 0 ? '<div class="story-arrow" aria-hidden="true">→</div>' : ''}
@@ -1540,7 +1527,7 @@ function renderFlowStage() {
             <button type="button" class="lane-toggle-btn" data-toggle-lane="${esc(g.id)}" aria-expanded="${!isCollapsed}" data-tip="${isCollapsed ? 'Expand' : 'Collapse'} ${esc(g.label)} (${g.actors.length} individual officials).">
               <span class="lane-caret" aria-hidden="true">${isCollapsed ? '+' : '−'}</span>
               <strong>${esc(g.label)}</strong>
-              <small>(${g.actors.length} roles · analytical composite)</small>
+              <small>(${g.actors.length} officials)</small>
             </button>
             <span class="tag ${gSup === g.actors.length ? 'tag-blue' : 'tag-orange'}">${gSup}/${g.actors.length} support</span>
           </div>
@@ -1551,9 +1538,11 @@ function renderFlowStage() {
 
   // Message flow bar (real coordination_messages from case-network.json)
   const isR3Expired = round === 3 && expiredMsgs.length > 0;
+  const shownTargetSum = topTargets.reduce((acc, [, cnt]) => acc + cnt, 0);
+  const otherMsgCount = Math.max(0, deliveredMsgs.length - shownTargetSum);
   const msgHeaderText = isR3Expired
-    ? `<strong>Round 3 coordination messages (${expiredMsgs.length} expired at simulation horizon):</strong> Officials still sent follow-up notes after voting Support, but the run ended before delivery.`
-    : `<strong>Round ${round} coordination messages (${deliveredMsgs.length} delivered in Round ${round + 1}):</strong> Top message recipients (click to inspect incoming messages):`;
+    ? `<strong>Round 3 coordination messages (${expiredMsgs.length} expired before final horizon):</strong> Officials still sent follow-up notes after voting Support, but the run ended before delivery.`
+    : `<strong>Round ${round} coordination messages (${deliveredMsgs.length} delivered in Round ${round + 1}):</strong> Top ${topTargets.length} recipients (${shownTargetSum} of ${deliveredMsgs.length}${otherMsgCount > 0 ? `; ${otherMsgCount} to other roles` : ''}) — click to inspect:`;
 
   const msgPillsHtml = topTargets
     .map(([targetId, cnt]) => {
@@ -1596,7 +1585,7 @@ function renderFlowStage() {
   const [mon, diag, plan] = sub.csoRecords;
   const obsHtml = `
     <div class="observer-loop-bar">
-      <div class="obs-loop-label">Read-only CSO loop<br><span style="font-weight:500;color:#94a3b8;">(dashed = read-only)</span></div>
+      <div class="obs-loop-label">Coordination Security Operations (CSO)<br><span style="font-weight:500;color:#94a3b8;">Reads Round 2 (no votes) · proposes Round 3 package</span></div>
       <button type="button" class="obs-node-btn ${sel.kind === 'observer' && sel.id === '0' ? 'is-selected' : ''}" data-select-kind="observer" data-select-id="0" data-tip="Read-only Monitor (cso_decision_environment_monitor): observes committed Round 2 trace without touching actor memory.">
         <strong>1 · Monitor</strong>
         <small>${round === 1 ? 'Observing baseline' : `Readiness: ${esc(humanizeId(mon?.payload?.coordination_readiness || 'blocked'))}`}</small>
@@ -1621,7 +1610,14 @@ function renderFlowStage() {
         <div class="channel-stack">${channelsHtml}</div>
       </div>
       <div>
-        <h3 class="flow-col-title"><span>26 Concrete Officials in 5 Group Lanes (click any official)</span><span>${countsLine(decisions)}</span></h3>
+        <h3 class="flow-col-title">
+          <span>26 Officials in 5 Lanes (click any official)</span>
+          <span style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600;text-transform:none;letter-spacing:0;">
+            <span><i class="actor-dot st-support" aria-hidden="true"></i> Support</span>
+            <span><i class="actor-dot st-conditional" aria-hidden="true"></i> Conditional</span>
+            <span><i class="actor-dot st-defer" aria-hidden="true"></i> Defer</span>
+          </span>
+        </h3>
         <div class="lanes-stack">${lanesHtml}</div>
         <div class="message-flow-bar ${isR3Expired ? 'is-expired' : ''}">
           <div class="message-flow-head"><span>${msgHeaderText}</span></div>
@@ -1629,7 +1625,7 @@ function renderFlowStage() {
         </div>
       </div>
       <div>
-        <h3 class="flow-col-title"><span>Exact Gate</span><span>outbreak_decision</span></h3>
+        <h3 class="flow-col-title"><span>Approval Gate</span><span>Deterministic Code</span></h3>
         ${gateHtml}
       </div>
     </div>
@@ -1681,7 +1677,7 @@ function renderDetailDrawer() {
     drawer.innerHTML = `
       <div class="drawer-head">
         <div>
-          <p class="eyebrow">Selected Official · Round ${round} Details (from outbreak_decision.state.history)</p>
+          <p class="eyebrow">Selected Official · Round ${round} Stance Record</p>
           <h2 style="margin:0;">${esc(node?.label || humanizeId(id))}</h2>
           <span class="meta-text">${esc(node?.state?.position?.value || '')}</span>
         </div>
@@ -1727,7 +1723,7 @@ function renderDetailDrawer() {
     drawer.innerHTML = `
       <div class="drawer-head">
         <div>
-          <p class="eyebrow">Round ${round} Message Inbox · Real coordination_messages</p>
+          <p class="eyebrow">Round ${round} Message Inbox</p>
           <h2 style="margin:0;">Messages sent to ${esc(humanizeId(id))} (${msgs.length})</h2>
         </div>
         <span class="tag ${round === 3 ? 'tag-grey' : 'tag-blue'}">${round === 3 ? 'Expired at simulation horizon' : `Delivered in Round ${round + 1}`}</span>
@@ -2825,7 +2821,6 @@ function renderGraphSideInspector(proj) {
   panel.innerHTML = `
     <div class="gi-head">
       <span class="tag ${enf.badgeClass}">${esc(enf.label)}</span>
-      <button type="button" class="gi-mini-btn" data-rf-clear-focus data-tip="${state.rfFocusNeighborhood ? 'Exit 1-hop isolation and show all active nodes.' : 'Hide unrelated nodes and show only this node plus its direct 1-hop neighbors.'}">${state.rfFocusNeighborhood ? 'Exit 1-hop' : 'Focus 1-hop'}</button>
     </div>
     <h3 class="gi-title">${esc(node.label.replace(/^\[\+\]\s*/, ''))}</h3>
     ${domainBoxHtml}
@@ -2975,24 +2970,56 @@ function extractLiveRecords(run) {
     .map((n) => ({ id: n.id, kind: n.kind || 'record', label: n.label || humanizeId(n.id), state: n.state, hiddenKeys: [] }));
 }
 
+function cleanLiveNodeDescription(desc) {
+  if (typeof desc !== 'string') return '';
+  const trimmed = desc.trim();
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.position) return String(parsed.position);
+        if (parsed.summary) return String(parsed.summary);
+        return Object.entries(parsed)
+          .slice(0, 3)
+          .map(([k, v]) => `${humanizeId(k)}: ${v}`)
+          .join(' · ');
+      }
+    } catch (_) {}
+  }
+  return trimmed;
+}
+
 function extractLiveActorTracesForMoment(run, momentIdx) {
   const traces = run?.traces || [];
+  const moments = run?.moments || run?.events || [];
+  const targetMoment = moments[momentIdx] || null;
+  const targetMinute = targetMoment?.minute;
   const gsCalls = run?.general_simulation?.model_calls || [];
   const targetMomentNum = momentIdx + 1;
   const rows = [];
 
   if (traces.length) {
     traces.forEach((tr) => {
-      const mNum = Number(tr.moment_index ?? tr.moment_number ?? tr.step ?? 0);
-      if (mNum === targetMomentNum || mNum === momentIdx) {
-        if (tr.role === 'actor' || tr.actor_id) {
+      const hasBaseRev = tr.base_revision !== undefined && tr.base_revision !== null;
+      const matchesRev = hasBaseRev && Number(tr.base_revision) === momentIdx;
+      const matchesMinute = targetMinute !== undefined && tr.moment !== undefined && Number(tr.moment) === Number(targetMinute);
+      const legacyNum = tr.moment_index ?? tr.moment_number ?? tr.step;
+      const matchesLegacy = legacyNum !== undefined && (Number(legacyNum) === targetMomentNum || Number(legacyNum) === momentIdx);
+
+      if (matchesRev || (!hasBaseRev && matchesMinute) || matchesLegacy) {
+        const actorId = tr.person || tr.actor_id || tr.entity_id || tr.intent?.actor_id;
+        if (actorId && (tr.person || tr.role === 'actor' || tr.actor_id || tr.intent)) {
+          const firstPayload = Array.isArray(tr.actions) && tr.actions[0]?.payload ? tr.actions[0].payload : {};
+          const intent = tr.intent || firstPayload || {};
           rows.push({
-            actorId: tr.actor_id || tr.entity_id || 'actor',
-            action: tr.intent?.action || tr.action || tr.summary || '',
-            rationale: tr.intent?.stated_rationale || tr.stated_rationale || '',
-            purpose: tr.intent?.purpose || '',
+            actorId,
+            action: intent.action || firstPayload.action || tr.orientation || tr.action || tr.summary || '',
+            rationale: intent.stated_rationale || firstPayload.stated_rationale || tr.assimilation?.interpretation || tr.stated_rationale || '',
+            purpose: intent.purpose || firstPayload.purpose || '',
+            expectedEffect: intent.expected_effect || firstPayload.expected_effect || '',
             memories: tr.assimilation?.memory_additions || [],
-            accessibleCount: (tr.actor_context?.accessible_records || []).length,
+            attendedObservations: tr.assimilation?.attended_observation_ids || [],
+            accessibleCount: (tr.observations || tr.actor_context?.accessible_records || []).length,
           });
         }
       }
@@ -3011,7 +3038,9 @@ function extractLiveActorTracesForMoment(run, momentIdx) {
         action: intent.action || '',
         rationale: intent.stated_rationale || '',
         purpose: intent.purpose || '',
+        expectedEffect: intent.expected_effect || '',
         memories: so.assimilation?.memory_additions || [],
+        attendedObservations: [],
         accessibleCount: null,
       });
     });
@@ -3168,13 +3197,13 @@ function renderLiveGraph() {
   const presetHost = $('#rf-preset-pills');
   if (presetHost) presetHost.innerHTML = '';
 
-  const rawNodes = (graphSource.nodes || []).map((n) => ({
-    ...n,
-    description:
-      typeof n.description === 'string' && n.description.length > 110
-        ? `${n.description.slice(0, 108)}…`
-        : n.description || '',
-  }));
+  const rawNodes = (graphSource.nodes || []).map((n) => {
+    const cleanDesc = cleanLiveNodeDescription(n.description || '');
+    return {
+      ...n,
+      description: cleanDesc.length > 110 ? `${cleanDesc.slice(0, 108)}…` : cleanDesc,
+    };
+  });
   const rawEdges = (graphSource.edges || []).map((e, i) => ({
     ...e,
     id: e.id || `live_e_${i}`,
@@ -3289,7 +3318,6 @@ function renderLiveGraph() {
     panel.innerHTML = `
       <div class="gi-head">
         <span class="tag ${node.kind === 'person' ? 'tag-blue' : 'tag-orange'}">${esc(humanizeId(node.kind || 'entity'))}</span>
-        <button type="button" class="gi-mini-btn" data-rf-clear-focus data-tip="Toggle 1-hop neighborhood isolation.">${state.rfFocusNeighborhood ? 'Exit 1-hop' : 'Focus 1-hop'}</button>
       </div>
       <h3 class="gi-title">${esc(node.label || humanizeId(node.id))}</h3>
       <div class="gi-id"><code>${esc(node.id)}</code></div>
@@ -3423,7 +3451,7 @@ function renderOutbreakActorsSection() {
               <strong>${esc(g.label)} (${g.actors.length} roles)</strong>
               <span class="meta-text" style="display:block;font-weight:400;margin-top:2px;">${esc(ctx)}</span>
             </span>
-            <span class="tag ${r2Sup > 0 ? 'tag-blue' : 'tag-orange'}" style="flex-shrink:0;">R2: ${r2Sup}/${g.actors.length}</span>
+            <span class="tag ${r2Sup > 0 ? 'tag-blue' : 'tag-orange'}" style="flex-shrink:0;">Round 2 support: ${r2Sup}/${g.actors.length}</span>
           </summary>
           <div class="nested-disclosure-body" style="padding-top:10px;">
             <div class="official-detail-list">${officialsHtml}</div>
@@ -3467,14 +3495,26 @@ function renderLiveOrDraftSimulation() {
   const sc = draft?.proposal?.scenario || {};
   const dr = draft?.proposal?.default_run || {};
   const moments = run ? run.moments || run.events || [] : dr.scheduled_moments || sc.schedule || [];
-  const people = sc.people || [];
-  const records = sc.world_records || [];
+  const people = (sc.people && sc.people.length ? sc.people : run?.authoring?.people || []);
+  const liveRecList = run ? extractLiveRecords(run) : [];
+  const records =
+    sc.world_records && sc.world_records.length
+      ? sc.world_records
+      : liveRecList.map((r) => ({
+          record_id: r.id,
+          kind: r.kind,
+          label: r.label,
+          public_state: Object.entries(r.state || {}).map(([key, value]) => ({ key, value })),
+          hidden_state: (r.hiddenKeys || []).map((key) => ({ key, value: '(withheld)' })),
+          visible_to_actor_ids: [],
+        }));
   const invariants = sc.declared_invariants || [];
   const assumptions = sc.fidelity_assumptions || [];
-  const coverageItems = draft?.coverage?.items || [];
+  const coverageItems = draft?.coverage?.items || run?.authoring?.coverage?.items || [];
 
   const title = run?.headline || run?.authoring?.title || sc.title || 'Live Coordination Simulation';
-  const summary = sc.description || run?.summary || 'Compiled general_world_v2 simulation specification.';
+  const summary = sc.description || run?.authoring?.description || run?.summary || 'Compiled general_world_v2 simulation specification.';
+  const question = sc.question || run?.authoring?.question || title;
 
   $('#sim-provenance').innerHTML = run
     ? `<span class="tag tag-blue">Live V3 Run</span>
@@ -3510,10 +3550,10 @@ function renderLiveOrDraftSimulation() {
   // Card 1: Overview & Schedule
   $('#brief-decision-body').innerHTML = `
     <dl>
-      <div><dt>Decision Question</dt><dd>${esc(sc.question || title)}</dd></div>
-      <div><dt>Scenario Contract</dt><dd><code>${esc(sc.scenario_id || sc.simulation_id || 'general_world_v2')}</code> · <code>general_world_v2</code>${draft ? ` · rev ${esc(draft.revision)}` : ''}</dd></div>
+      <div><dt>Decision Question</dt><dd>${esc(question)}</dd></div>
+      <div><dt>Scenario Contract</dt><dd><code>${esc(sc.scenario_id || sc.simulation_id || run?.scenario || 'general_world_v2')}</code> · <code>general_world_v2</code>${draft ? ` · rev ${esc(draft.revision)}` : ''}</dd></div>
       <div><dt>Scheduled Moments (${moments.length})</dt><dd>${moments
-        .map((m, idx) => `<div><strong>M${idx + 1} (${esc(m.minute ?? 0)}m): ${esc(humanizeId(m.moment_id || m.label || `moment_${idx + 1}`))}</strong></div>`)
+        .map((m, idx) => `<div><strong>M${idx + 1} (${esc(m.minute ?? 0)}m): ${esc(humanizeId(m.event_id || m.moment_id || m.label || `moment_${idx + 1}`))}</strong></div>`)
         .join('')}</dd></div>
       <div><dt>Runtime Status</dt><dd>${
         run
@@ -3533,8 +3573,8 @@ function renderLiveOrDraftSimulation() {
             .map(
               (m, idx) => `
               <div class="official-round-box">
-                <strong>Moment ${idx + 1} · Minute ${esc(m.minute ?? 0)} · ${esc(humanizeId(m.moment_id || m.label || `moment_${idx + 1}`))}</strong>
-                <p>${esc(m.description || m.summary || '')}</p>
+                <strong>Moment ${idx + 1} · Minute ${esc(m.minute ?? 0)} · ${esc(humanizeId(m.event_id || m.moment_id || m.label || `moment_${idx + 1}`))}</strong>
+                <p>${esc(m.narrative || m.description || m.summary || '')}</p>
               </div>`,
             )
             .join('')}
@@ -3785,7 +3825,7 @@ function renderSimulation() {
 
   $('#sim-title').textContent = 'Cross-Border Outbreak Compact';
   $('#sim-summary').textContent =
-    'Four neighboring countries (Alba, Borin, Cyrenia, Darsia) and a 6-person regional network have 3 rounds to activate a joint early-warning compact. Activation is decided by deterministic code: at least 13 outright Support, at least 20 Support-or-Conditional, and at most 2 Oppose.';
+    'Four neighboring countries (Alba, Borin, Cyrenia, Darsia) and a 6-person regional network (26 LLM-modeled officials) have 3 rounds to activate a joint early-warning compact. Activation is evaluated by deterministic code (≥13 outright Support, ≥20 Support-or-Conditional, ≤2 Oppose), while a separate 3-stage Coordination Security Operations (CSO) observer cell reads Round 2 without voting and proposes a Round-3 compact package.';
 
   const runBtn = $('#sim-run-btn');
   const cmpBtn = $('#sim-compare-btn');
@@ -4351,7 +4391,8 @@ function getComparisons() {
       label: 'Overt vs. Quieter verification (same baseline run)',
       isReal: true,
       sameRunAsExercise: true,
-      sourceTag: `Same baseline run as Exercise (${ev.overt.run_id}) vs. ${ev.evasion.run_id}`,
+      sourceTag: `Same baseline run as Simulation (${ev.overt.run_id}) vs. ${ev.evasion.run_id}`,
+      resultBanner: 'Key finding: Round-2 support collapsed deeper under quieter verification (0/26 vs. 6/26), yet the Coordination Security Operations (CSO) Monitor downgraded severity from Blocked to Degrading (Process Delay).',
       sharedBanner: null,
       diffText:
         'Same 26 officials, 4 source roles, and 3 observers. The quieter run limited sources to narrow verification requests from Round 1. Caveat: Round 1 already differed (26 vs. 24 outright supporters) and pressure dose was uncalibrated.',
@@ -4380,7 +4421,7 @@ function getComparisons() {
 
   if (rf) {
     const byId = Object.fromEntries(rf.branches.map((b) => [b.id, b]));
-    const sharedR2Text = `Shared Round 2 of this separate fork experiment (${rf.experiment_id}, model ${rf.model}): ${countsLine(rf.shared_round_two_decisions)} (checkpoint ${rf.shared_checkpoint_digest.slice(0, 10)}…). Note: this is a different run than the Exercise page's ${state.data.cso?.source_run_id || 'run_5010214f2466'}.`;
+    const sharedR2Text = `Shared Round 2 of this separate fork experiment (${rf.experiment_id}, model ${rf.model}): ${countsLine(rf.shared_round_two_decisions)} (checkpoint ${rf.shared_checkpoint_digest.slice(0, 10)}…). Note: this is a different run than the Simulation page's ${state.data.cso?.source_run_id || 'run_5010214f2466'}.`;
 
     const makeResourcePair = (id, label, variantId, diffText, takeaway) => {
       const base = byId.no_intervention;
@@ -4466,7 +4507,7 @@ function renderCompare() {
   $('#compare-switcher').innerHTML = comparisons
     .map(
       (c) => `
-      <button type="button" class="chip ${c.id === active.id ? 'is-active' : ''}" data-cmp-id="${esc(c.id)}" data-tip="Switch counterfactual comparison to: ${esc(c.label)}">
+      <button type="button" class="chip ${c.id === active.id ? 'is-active' : ''}" data-cmp-id="${esc(c.id)}">
         ${c.isReal ? '' : '[Not run] '}${esc(c.label)}
       </button>`,
     )
@@ -4489,7 +4530,15 @@ function renderCompare() {
     <span class="tag ${active.isReal ? (active.sameRunAsExercise ? 'tag-blue' : 'tag-orange') : 'tag-grey'}">${esc(active.sourceTag)}</span>
     ${active.hypothesis ? `<span class="tag tag-blue">Hypothesis: ${esc(active.hypothesis)}</span>` : ''}
   `;
+  const autoResultBanner =
+    active.resultBanner ||
+    (active.id === 'false_vs_none'
+      ? 'Custody audit held: deterministic verification rejected all 6 fabricated resource claims before release, leaving outcomes identical to the no-package baseline (5 conditional · 21 defer).'
+      : active.id === 'complete_vs_none'
+        ? 'Verified supplies prevented collapse (24 conditional vs. 21 defer), yet still earned 0/26 outright support because legal custody and validation safeguards remained unresolved.'
+        : null);
   $('#compare-diff-text').innerHTML = `
+    ${autoResultBanner ? `<p style="margin-bottom:6px;padding:8px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:6px;color:#0f172a;"><strong>${esc(autoResultBanner)}</strong></p>` : ''}
     ${active.sharedBanner ? `<p style="margin-bottom:4px;"><strong>Fork provenance:</strong> ${esc(active.sharedBanner)}</p>` : ''}
     <p><strong>What changed:</strong> ${esc(active.diffText)}</p>
   `;
@@ -4513,7 +4562,13 @@ function renderCompare() {
     const approved = side.outcome === 'joint_response_approved';
     const actorIds = side.stances ? Object.keys(side.stances) : [];
     const dotGridHtml = actorIds.length
-      ? `<div class="compare-dot-grid">
+      ? `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:#cbd5e1;">
+          <span><i class="actor-dot st-support" aria-hidden="true"></i> Support</span>
+          <span><i class="actor-dot st-conditional" aria-hidden="true"></i> Conditional</span>
+          <span><i class="actor-dot st-defer" aria-hidden="true"></i> Defer</span>
+          <span style="padding:1px 6px;border-radius:4px;border:1px solid #3b82f6;background:rgba(37,99,235,0.22);">Blue outline = shifted between branches</span>
+        </div>
+        <div class="compare-dot-grid">
           ${actorIds
             .map((id) => {
               const st = side.stances[id]?.decision || 'defer';
@@ -4641,6 +4696,7 @@ function renderCompare() {
       (id) => active.left.stances[id]?.decision !== active.right.stances[id]?.decision,
     ).length;
 
+    $('#actor-diff-title').textContent = 'Actor-by-actor reasoning diff';
     $('#actor-diff-summary').textContent = `${shiftedCount} of ${actors.length} officials changed stance between branches. Click any actor chip above to jump to their quote diff.`;
 
     const actorFilters = [
@@ -4723,7 +4779,8 @@ function renderCompare() {
     const ld = active.left.detector;
     const rd = active.right.detector;
     if (ld && rd) {
-      $('#actor-diff-summary').textContent = 'Simulated CSO observer comparison across overt vs. quieter verification runs.';
+      $('#actor-diff-title').textContent = 'Observer cell verdict diff (CSO)';
+      $('#actor-diff-summary').textContent = 'Coordination Security Operations (CSO) observer comparison across overt vs. quieter verification runs.';
       // Color both blocked and degrading orange so severity is consistent
       $('#compare-actor-list').innerHTML = `
         <article class="actor-diff-card is-shifted">
@@ -4959,9 +5016,11 @@ function setupTooltips() {
     const target = e.target.closest?.('[data-tip]');
     if (target && target === currentTarget) hide();
   }, true);
+  document.addEventListener('pointerdown', () => hide(), true);
+  document.addEventListener('click', () => hide(), true);
   document.addEventListener('focusin', (e) => {
     const target = e.target.closest?.('[data-tip]');
-    if (target) show(target, true);
+    if (target && target.matches?.(':focus-visible')) show(target, true);
   });
   document.addEventListener('focusout', () => hide());
   document.addEventListener('keydown', (e) => {
