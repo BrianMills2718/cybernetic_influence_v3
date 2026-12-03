@@ -24,6 +24,7 @@ def project_general_run(
     created_at: str,
     execution: str,
     presentation_question: str | None = None,
+    draft_id: str | None = None,
 ) -> dict[str, object]:
     proposal: GeneralSimulationProposalV1 | ScenarioSpecV2
     if isinstance(compiled, CompiledGeneralSimulationV2):
@@ -284,6 +285,7 @@ def project_general_run(
             ),
         },
         "authoring": {
+            **({"draft_id": draft_id} if draft_id is not None else {}),
             "proposal_kind": proposal_kind,
             "proposal_digest": (
                 result.scenario_digest

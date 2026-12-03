@@ -976,7 +976,10 @@ async function liveRunCounterfactual(changeText, hypothesisText) {
         .map((p) => `${p.label || p.entity_id} (${p.position || p.entity_id})`)
         .join('; ');
       const recSummary = extractLiveRecords(baseRun)
-        .map((r) => `${r.label} [${r.id}]`)
+        .map((r) => {
+          const fields = Object.keys(r.state || {}).slice(0, 8).join(', ');
+          return `${r.label} [${r.id}]${fields ? ` (preserve fields: ${fields})` : ''}`;
+        })
         .join('; ');
       const momentSummary = (baseRun.moments || baseRun.events || [])
         .map((m, idx) => `M${idx + 1} (${m.minute ?? 0}m): ${humanizeId(m.event_id || m.moment_id || `moment_${idx + 1}`)}`)
@@ -3645,8 +3648,11 @@ function renderLiveOrDraftSimulation() {
   const runBtn = $('#sim-run-btn');
   const cmpBtn = $('#sim-compare-btn');
   const unrunBanner = $('#sim-unrun-banner');
+  const hasPairedLiveCmp = Boolean(
+    run && state.liveComparisons.some((c) => c.baseRun?.run_id === run.run_id || c.cfRun?.run_id === run.run_id),
+  );
   if (runBtn) runBtn.hidden = Boolean(run);
-  if (cmpBtn) cmpBtn.hidden = !run && state.liveComparisons.length === 0;
+  if (cmpBtn) cmpBtn.hidden = !hasPairedLiveCmp;
   if (unrunBanner) unrunBanner.hidden = Boolean(run);
   syncModelAndThinkingControls();
 
@@ -4937,41 +4943,62 @@ function renderLiveComparison(cmp) {
   const baseRecs = new Map(extractLiveRecords(cmp.baseRun).map((r) => [r.id, r]));
   const cfRecs = new Map(extractLiveRecords(cmp.cfRun).map((r) => [r.id, r]));
   const allRecIds = [...new Set([...baseRecs.keys(), ...cfRecs.keys()])];
-  const diffs = [];
+  const sharedDiffs = [];
+  const schemaOnlyDiffs = [];
   allRecIds.forEach((rid) => {
     const bSt = baseRecs.get(rid)?.state || {};
     const cSt = cfRecs.get(rid)?.state || {};
     const keys = [...new Set([...Object.keys(bSt), ...Object.keys(cSt)])];
     keys.forEach((k) => {
+      const inBase = Object.prototype.hasOwnProperty.call(bSt, k);
+      const inCf = Object.prototype.hasOwnProperty.call(cSt, k);
       const bv = JSON.stringify(bSt[k]);
       const cv = JSON.stringify(cSt[k]);
       if (bv !== cv) {
-        diffs.push({
+        const entry = {
           recordId: rid,
           recordLabel: cfRecs.get(rid)?.label || baseRecs.get(rid)?.label || humanizeId(rid),
           field: k,
           baseVal: bSt[k],
           cfVal: cSt[k],
-        });
+          schemaOnly: !(inBase && inCf),
+        };
+        if (entry.schemaOnly) schemaOnlyDiffs.push(entry);
+        else sharedDiffs.push(entry);
       }
     });
   });
+  const diffs = [...sharedDiffs, ...schemaOnlyDiffs];
 
   $('#compare-title').textContent = cmp.label;
   $('#compare-source-badge').innerHTML = `
     <span class="tag tag-blue">Live Counterfactual Comparison</span>
     <span class="tag tag-grey">${esc(cmp.baseRun.run_id)} vs. ${esc(cmp.cfRun.run_id)}</span>
     ${cmp.hypothesis ? `<span class="tag tag-orange">Hypothesis: ${esc(cmp.hypothesis)}</span>` : ''}`;
+  const resultSummary = sharedDiffs.length
+    ? `${sharedDiffs.length} shared-key canonical field${sharedDiffs.length === 1 ? '' : 's'} diverged between Baseline and Counterfactual${schemaOnlyDiffs.length ? ` (${schemaOnlyDiffs.length} additional schema-only field${schemaOnlyDiffs.length === 1 ? '' : 's'} present in one run only)` : ''}.`
+    : schemaOnlyDiffs.length
+      ? `0 shared-key fields diverged (${schemaOnlyDiffs.length} schema-only field${schemaOnlyDiffs.length === 1 ? '' : 's'} differed in key names between runs).`
+      : 'No canonical world-record fields diverged between Baseline and Counterfactual.';
   $('#compare-diff-text').innerHTML = `
-    <div style="padding:10px 12px;border-radius:10px;border:1px solid ${diffs.length ? 'rgba(37,99,235,0.35)' : 'var(--border)'};background:${diffs.length ? 'rgba(37,99,235,0.06)' : 'var(--surface-soft)'};margin-bottom:8px;">
-      <strong>Result:</strong> ${diffs.length ? `${diffs.length} canonical world-record field${diffs.length === 1 ? '' : 's'} diverged between Baseline and Counterfactual.` : 'No canonical world-record fields diverged between Baseline and Counterfactual.'}
+    <div style="padding:10px 12px;border-radius:10px;border:1px solid ${sharedDiffs.length ? 'rgba(37,99,235,0.35)' : 'var(--border)'};background:${sharedDiffs.length ? 'rgba(37,99,235,0.06)' : 'var(--surface-soft)'};margin-bottom:8px;">
+      <strong>Result:</strong> ${esc(resultSummary)}
     </div>
     <p><strong>What changed:</strong> ${esc(cmp.changeText)}</p>`;
 
   const renderLiveSide = (el, label, run) => {
     const recs = extractLiveRecords(run);
     const keyRec = recs.find((r) => /decision|posture|dispatch/i.test(r.id)) || recs[0];
-    const decVal = keyRec?.state?.decision || keyRec?.state?.status || run.outcome?.final_status || 'completed';
+    const st = keyRec?.state || {};
+    const decVal =
+      st.decision ||
+      st.posture ||
+      st.current_posture ||
+      st.decision_status ||
+      st.status ||
+      st.outcome ||
+      run.outcome?.final_status ||
+      'completed';
     el.innerHTML = `
       <div class="compare-col-head">
         <h2>${esc(label)}</h2>
@@ -4982,7 +5009,7 @@ function renderLiveComparison(cmp) {
         <div class="live-kv-row"><span>Run ID</span><strong>${esc(run.run_id)}</strong></div>
         <div class="live-kv-row"><span>Model calls</span><strong>${run.model_calls || 0}</strong></div>
         <div class="live-kv-row"><span>Measured cost</span><strong>${run.cost ? `$${Number(run.cost).toFixed(4)}` : 'n/a'}</strong></div>
-        ${keyRec ? `<div class="live-kv-row"><span>${esc(keyRec.label)}</span><strong>${esc(String(decVal))}</strong></div>` : ''}
+        ${keyRec ? `<div class="live-kv-row"><span>${esc(keyRec.label)}</span><strong>${esc(formatLiveValue(decVal, 80))}</strong></div>` : ''}
       </div>`;
   };
   renderLiveSide($('#compare-left-col'), 'Baseline · Live Run', cmp.baseRun);
@@ -4990,9 +5017,9 @@ function renderLiveComparison(cmp) {
 
   const custodyPanel = $('#compare-custody-panel');
   custodyPanel.hidden = false;
-  $('#custody-title').textContent = `World-record state diffs (${diffs.length} changed field${diffs.length === 1 ? '' : 's'})`;
-  $('#custody-subtitle').textContent = 'Exact canonical world-record fields that diverged between Baseline and Counterfactual.';
-  $('#custody-manifest-badge').innerHTML = `<span class="tag ${diffs.length ? 'tag-blue' : 'tag-grey'}">${diffs.length} field diff${diffs.length === 1 ? '' : 's'}</span>`;
+  $('#custody-title').textContent = `World-record state diffs (${sharedDiffs.length} shared-key${schemaOnlyDiffs.length ? ` · ${schemaOnlyDiffs.length} schema-only` : ''})`;
+  $('#custody-subtitle').textContent = 'Shared-key canonical state changes appear first; schema-only fields (present in one run only) are labeled separately below.';
+  $('#custody-manifest-badge').innerHTML = `<span class="tag ${sharedDiffs.length ? 'tag-blue' : 'tag-grey'}">${sharedDiffs.length} shared diff${sharedDiffs.length === 1 ? '' : 's'}</span>`;
   $('#custody-thead').innerHTML = '<tr><th>World Record</th><th>Field</th><th>Baseline</th><th>Counterfactual</th></tr>';
   $('#custody-tbody').innerHTML = diffs.length
     ? diffs
@@ -5000,7 +5027,7 @@ function renderLiveComparison(cmp) {
           (d) => `
           <tr>
             <td><strong>${esc(d.recordLabel)}</strong><br><code>${esc(d.recordId)}</code></td>
-            <td><code>${esc(d.field)}</code></td>
+            <td><code>${esc(d.field)}</code>${d.schemaOnly ? '<br><span class="tag tag-grey">Schema-only</span>' : ''}</td>
             <td>${esc(formatLiveValue(d.baseVal, 200))}</td>
             <td><strong>${esc(formatLiveValue(d.cfVal, 200))}</strong></td>
           </tr>`,
@@ -5234,6 +5261,12 @@ function wireEvents() {
           det.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       } else if (act === 'jump-to-compare') {
+        if (state.activeLiveRun) {
+          const match = state.liveComparisons.find(
+            (c) => c.baseRun?.run_id === state.activeLiveRun.run_id || c.cfRun?.run_id === state.activeLiveRun.run_id,
+          );
+          if (match) state.activeCompareId = match.id;
+        }
         setView('compare');
       } else if (act === 'open-evasion-compare') {
         state.activeCompareId = 'evasion_pair';

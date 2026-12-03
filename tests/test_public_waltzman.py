@@ -129,11 +129,13 @@ def test_public_assets_and_cache_versioning() -> None:
     assert any(s.startswith("assets/app.js") for s in non_inline_scripts)
 
 
-def test_general_run_projection_preserves_authoring_draft_id() -> None:
-    api_source = (ROOT / "src" / "cybernetic_influence" / "api.py").read_text(
-        encoding="utf-8"
-    )
-    assert 'projected_authoring["draft_id"] = draft_id' in api_source
+def test_general_run_projection_accepts_draft_id_parameter() -> None:
+    import inspect
+    from cybernetic_influence.general_simulation.projection import project_general_run
+
+    sig = inspect.signature(project_general_run)
+    assert "draft_id" in sig.parameters
+    assert sig.parameters["draft_id"].default is None
 
 
 def _dataset() -> dict[str, object]:

@@ -593,7 +593,9 @@ def test_staged_cognition_retains_assimilation_before_action_selection() -> None
         run_id=run_spec.run_id,
         created_at="2026-08-16T00:00:00Z",
         execution="live",
+        draft_id="draft_contract_v2",
     )
+    assert cast(dict[str, object], projected["authoring"])["draft_id"] == "draft_contract_v2"
     traces = cast(list[dict[str, object]], projected["traces"])
     assert len(traces) == len(proposal.people)
     assert all(cast(int, trace["model_call_count"]) == 2 for trace in traces)
