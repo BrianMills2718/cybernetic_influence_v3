@@ -28,33 +28,28 @@ surfaces:
     lifecycle: canonical
     source_path: public/waltzman
     purpose: >-
-      Public Waltzman outreach and simulation workbench: a first-screen
-      local-information-to-collective-action hook, natural-language authoring,
-      retained case/replay evidence, detachable analysis, and Experimentation.
+      Public Red-Team Coordination Lab for Rand Waltzman: 4-page workflow
+      (Start, Setup, Exercise, Compare) wired to live general_world_v2
+      authoring and execution APIs with Flow Stage, Causal Architecture,
+      optional Engine Plumbing toggle, and instant retained outbreak evidence.
     entrypoints:
       production: https://brianmills.dev/waltzman/
     run_commands:
-      deploy: npx --yes wrangler@4.131.1 deploy --config deploy/cloudflare/waltzman-static/wrangler.jsonc
+      deploy: ~/code2/personal-vps/apps/waltzman/deploy.sh ~/code2/cybernetic_influence_v3
       build_dataset: python scripts/build_public_waltzman_dataset.py
       capture: python scripts/capture_waltzman_demo.py
       verify: python scripts/verify_demo_ui.py
     data_boundary:
-      deployment: The retained-evidence bundle is hosted by Cloudflare Static
-        Assets without the Mac Mini in the request path. Live authoring, new
-        execution, and durable run creation remain unavailable until the API
-        moves behind a durable Cloudflare state boundary.
+      deployment: Served by personal-vps container (`public_waltzman:app`)
+        backed by live OpenRouter (`gpt-6.1-sol`) with daily spend caps
+        (`/api/public-limits`) plus retained outbreak JSON evidence.
       audience: Public/external. The separate operator-review app at
         `/cybernetic-influence/` was deliberately retired on 2026-09-06; it is
         not an outage-recovery target and must not be republished without a new
         operator-access decision. The public surface is this bounded Waltzman
         workbench.
     provenance:
-      - deploy/cloudflare/waltzman-static/wrangler.jsonc
-      - docs/adr/015-cloudflare-public-hosting.md
-      - scripts/deploy_public_waltzman.sh
-      - docs/ROADMAP.md (Slice 30 Artifact Disposition row)
-    tours:
-      engine: public/waltzman/tour.js
-      steps: inline at the foot of public/waltzman/index.html
-      screens: [waltzman]
-      policy: spotlight-tour-default
+      - src/cybernetic_influence/public_waltzman.py
+      - public/waltzman/index.html
+      - public/waltzman/app.js
+      - public/waltzman/styles.css

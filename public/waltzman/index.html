@@ -3,904 +3,469 @@
 <head>
   <meta charset="utf-8">
   <script>
-    // Must stay the first script in the document. This page is mounted behind a
-    // path prefix and references its assets relatively, so a visitor who opens
-    // ".../waltzman" (no trailing slash) makes the browser resolve every asset
-    // one level too high: the stylesheet and this application's script 404, and
-    // the page renders unstyled with no working navigation. Nothing server-side
-    // can tell the two cases apart, because the proxy strips the prefix before
-    // the request arrives. Redirecting here is what makes the shared link work
-    // whichever form someone pastes.
+    // Must stay the first script in the document. When mounted behind /waltzman
+    // without a trailing slash, relative asset links resolve one level too high.
     (function () {
-      var path = location.pathname
+      var path = location.pathname;
       if (path.slice(-1) !== '/' && !/\.[a-zA-Z0-9]+$/.test(path)) {
-        location.replace(path + '/' + location.search + location.hash)
+        location.replace(path + '/' + location.search + location.hash);
       }
-    })()
+    })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Build and explore sociotechnical simulations of influence and coordination.">
+  <meta name="description" content="Describe a coordination situation, inspect enforced rules and actor rationales, and run live counterfactual simulations.">
+  <title>Red-Team Coordination Lab</title>
   <link rel="icon" href="data:,">
-  <title>Coordination Environment Lab</title>
-  <link rel="stylesheet" href="assets/graph-canvas.css?v=ontology2">
-  <link rel="stylesheet" href="assets/styles.css?v=discussion3">
-    <style>
-      /* Spotlight tour. Policy: spotlight-tour-default. Engine is assets/tour.js,
-         copied unchanged from forecast-league-mvp/public/tour.js. */
-      #tourLayer{position:fixed;inset:0;z-index:200}
-      #tourSpot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(8,12,20,.62);transition:top .16s,left .16s,width .16s,height .16s;pointer-events:none}
-      #tourPop{position:fixed;background:#fff;color:#10131a;border-radius:14px;padding:16px 34px 16px 16px;box-shadow:0 18px 44px rgba(8,12,20,.4);outline:none;max-width:320px;font-family:inherit}
-      #tourPop strong{display:block;font-size:15px;letter-spacing:-.01em}
-      #tourPop p{margin:6px 0 14px;font-size:13.5px;line-height:1.55;color:#5a6472}
-      .tour-step{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#3b6ef5;margin-bottom:6px}
-      .tour-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
-      .tour-nav{display:flex;gap:8px}
-      #tourPop .btn{min-height:34px;border-radius:10px;border:1px solid #d7dce5;background:#fff;color:#10131a;font-weight:700;padding:0 12px;font-size:13px;cursor:pointer}
-      #tourPop .btn.primary{background:#3b6ef5;border-color:#3b6ef5;color:#fff}
-      #tourPop .btn:disabled{opacity:.5;cursor:not-allowed}
-      .tour-skip{color:#5a6472}
-      .tour-x{position:absolute;top:8px;right:8px;width:26px;height:26px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;color:#5a6472;font-size:19px;line-height:1;cursor:pointer}
-      .tour-x:hover{background:#eef1f6;color:#10131a}
-    </style>
-  </head>
-<body class="public-shell">
+  <link rel="stylesheet" href="assets/graph-canvas.css?v=redteam2">
+  <link rel="stylesheet" href="assets/styles.css?v=redteam2">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <header class="topbar">
-    <div class="product-identity">
-      <span class="product-mark" aria-hidden="true">CE</span>
-      <div>
-        <strong>Coordination Environment Lab</strong>
-        <small>From local information to collective action</small>
+    <div class="topbar-inner">
+      <button type="button" class="brand" data-nav="start" data-tip="Return to Start: describe a new scenario or open the retained outbreak run.">
+        <span class="brand-mark" aria-hidden="true">RT</span>
+        <span class="brand-text">
+          <strong>Red-Team Coordination Lab</strong>
+          <small>Typed Multi-Agent Coordination Substrate</small>
+        </span>
+      </button>
+
+      <nav class="step-nav" aria-label="Exercise workflow">
+        <button type="button" class="step-tab is-active" data-nav="start" data-tip="Describe a scenario in plain English or open a ready-made exercise.">
+          <span class="step-num">1</span><span>Start</span>
+        </button>
+        <button type="button" class="step-tab" data-nav="setup" data-tip="Review and edit the compiled actors, world records, invariants, and schedule before running.">
+          <span class="step-num">2</span><span>Setup</span>
+        </button>
+        <button type="button" class="step-tab" data-nav="exercise" data-tip="Inspect the round-by-round story, Flow Stage, Causal Architecture graph, and per-actor rationales.">
+          <span class="step-num">3</span><span>Exercise</span>
+        </button>
+        <button type="button" class="step-tab" data-nav="compare" data-tip="Compare Baseline vs. Counterfactual outcomes, world-record state diffs, custody audits, and actor rationales.">
+          <span class="step-num">4</span><span>Compare</span>
+        </button>
+      </nav>
+
+      <div id="live-status-badge" class="mode-badge" role="status" tabindex="0" data-tip="Checking live authoring and simulation API status...">
+        <span class="mode-dot" aria-hidden="true"></span>
+        <span id="live-status-text">Checking live API…</span>
       </div>
     </div>
-    <nav class="view-tabs" aria-label="Primary navigation">
-      <button type="button" data-view="overview">Overview</button>
-      <button type="button" data-view="case">Case study</button>
-      <button type="button" data-view="create">New simulation</button>
-      <span class="view-tabs-divider" aria-hidden="true"></span>
-      <button type="button" data-view="simulations">Your simulations</button>
-      <button type="button" class="view-tab-secondary" data-view="method">Methodology</button>
-    </nav>
-    <span id="runtime-status" class="runtime-status">Connecting to simulator…</span>
-    <button type="button" class="view-tab-secondary" data-tour-start>Show me around</button>
   </header>
 
-  <div id="loading" class="loading-state" role="status">Opening Coordination Environment Lab…</div>
-  <section id="load-error" class="load-error" hidden>
-    <strong>Evidence unavailable</strong>
-    <p>The retained public dataset could not be loaded. No fallback result is being shown.</p>
-  </section>
-
-  <main id="workbench" hidden>
-    <aside class="experiment-rail" aria-label="Lab navigation">
-      <div class="lab-rail-heading"><span class="eyebrow">Lab workspace</span><strong>Regional outbreak experiment</strong><small>Example dataset · authentic retained runs</small></div>
-      <nav class="lab-navigation" aria-label="Experiment workspace">
-        <button type="button" data-lab-view="run"><span>New simulation</span><small>Choose, configure, run</small></button>
-        <button type="button" data-lab-view="compare" data-lab-section="overview"><span>Results</span><small>Compare environments</small></button>
-        <button type="button" data-lab-view="inspect" data-lab-section="participants"><span>Evidence</span><small>Inspect agent decisions</small></button>
-      </nav>
-      <div class="rail-heading">
-        <span class="eyebrow">Selected experiment</span>
-        <h1 id="scenario-title">Regional outbreak response</h1>
-        <p id="scenario-summary"></p>
+  <main id="main-content" class="shell">
+    <div id="load-banner" class="banner" hidden role="alert"></div>
+    <div id="live-progress-banner" class="live-progress-card" hidden role="status" aria-live="polite">
+      <div class="live-progress-head">
+        <span class="live-spinner" aria-hidden="true"></span>
+        <strong id="live-progress-title">Working…</strong>
+        <span id="live-progress-timer" class="tag tag-blue">0s</span>
       </div>
-      <div class="rail-facts">
-        <span><b id="fact-runs">5</b> retained trajectories</span>
-        <span><b id="fact-agents">12</b> autonomous roles</span>
-        <span><b id="fact-calls">180</b> participant calls</span>
+      <p id="live-progress-detail" class="live-progress-detail"></p>
+    </div>
+
+    <!-- =====================================================================
+         PAGE 1: START
+         ===================================================================== -->
+    <section id="view-start" class="view is-active" aria-labelledby="start-title">
+      <div class="start-hero">
+        <div class="start-head">
+          <p class="eyebrow">Interactive Coordination Red-Teaming</p>
+          <h1 id="start-title">Describe a coordination situation, inspect enforced rules and actor rationales, and run counterfactuals.</h1>
+          <p class="lead">Compiles your scenario into typed actors, world records with hidden state, and deterministic rules before executing live. Start from your own prompt or explore the retained 26-official outbreak run immediately.</p>
+        </div>
+
+        <form id="start-form" class="prompt-card" novalidate>
+          <label for="start-prompt" class="prompt-label">What coordination situation do you want to red-team?</label>
+          <textarea
+            id="start-prompt"
+            rows="3"
+            placeholder="Example: Four offices (Defense Ops, Intelligence, Diplomatic Desk, Legal Counsel) must decide within 48 hours whether to raise regional alert posture while holding conflicting caveats, a 36-hour airlift deadline, and allied overflight rules..."
+          ></textarea>
+          <div class="prompt-actions">
+            <button
+              type="submit"
+              id="start-build-btn"
+              class="btn btn-primary"
+              data-tip="Compiles your plain-English description into a reviewable typed scenario (actors, world records, invariants, schedule) on the Setup screen."
+            >
+              Build scenario →
+            </button>
+            <span class="prompt-hint" id="start-form-hint">Compiles an editable scenario brief first (~2–3 min live) — nothing executes until you review and run it.</span>
+          </div>
+        </form>
       </div>
-      <details class="rail-details"><summary>Details and method</summary><section class="rail-section"><dl><div><dt>Scenario</dt><dd>Held constant</dd></div><div><dt>Environment</dt><dd>Varied</dd></div><div><dt>Decisions</dt><dd>Model-generated</dd></div></dl></section><button type="button" data-lab-view="method">Open method</button></details>
-      <div class="dataset-id">Dataset <code id="dataset-id"></code></div>
-    </aside>
 
-    <section class="workspace">
-      <section id="overview-view" class="workspace-view" aria-labelledby="overview-title" hidden>
-        <header class="overview-hero outreach-hero">
-          <div class="artifact-type"><strong>From Minds to Coordination &middot; made executable</strong><span>AI coordination simulation workbench</span></div>
-          <div class="outreach-hero-grid">
-            <div class="outreach-story-intro">
-              <h2 id="overview-title">See how local information changes what a group can decide and do.</h2>
-              <p>Build a sociotechnical world, let people and technical systems receive different information and act under real constraints, then inspect how those local interactions combine into collective coordination.</p>
-            </div>
-
-            <aside class="outreach-composer" aria-labelledby="outreach-prompt-title">
-              <span class="outreach-kicker">Try it with your own situation</span>
-              <h3 id="outreach-prompt-title">What would you like to explore?</h3>
-              <p>Describe a coordination, influence, organizational, or sociotechnical situation in ordinary language. The system will make reasonable assumptions explicit before anything runs.</p>
-              <label for="outreach-prompt"><span>Your situation</span><textarea id="outreach-prompt" rows="7" placeholder="For example: A government organization receives conflicting intelligence about an adversary's intentions. Different offices have different evidence, authorities, and incentives. Explore how uncertainty changes what the organization can decide and do."></textarea></label>
-              <button id="outreach-build" class="primary-cta" type="button">Build this simulation &rarr;</button>
-              <div class="outreach-examples" aria-label="Example simulation prompts">
-                <button type="button" data-outreach-example="coordination">Conflicting intelligence</button>
-                <button type="button" data-outreach-example="port">Relief-port coordination</button>
-                <button type="button" data-outreach-example="service">Service outage</button>
-              </div>
-              <p id="outreach-status" class="outreach-status" aria-live="polite">No setup wizard. Type a situation and build an editable simulation.</p>
-            </aside>
-
-            <div class="outreach-proof">
-              <aside class="hero-result" aria-label="Result from the flagship case study">
-                <span class="hero-result-kicker">One completed run &middot; 26 officials, four countries, one outbreak compact</span>
-                <ol class="hero-result-track">
-                  <li><b>26</b><span>will proceed</span><em>before any pressure</em></li>
-                  <li><b>20 of 26</b><span>only on conditions</span><em>after four sources raise locally relevant concerns &mdash; none of them false</em></li>
-                  <li><b>26</b><span>will proceed</span><em>after one intervention addresses those conditions together</em></li>
-                </ol>
-                <p>No claim was withdrawn or corrected. What changed was whether each participant&rsquo;s local requirements could be satisfied at the same time as everyone else&rsquo;s.</p>
-              </aside>
-              <div class="hero-actions outreach-secondary-actions">
-                <button class="secondary-cta" type="button" data-view="case">See why that happened</button>
-                <button class="quiet-cta" type="button" data-view="guide">Learn how to read a simulation &rarr;</button>
-              </div>
-            </div>
-          </div>
-          <p class="scope-note">Exploratory synthetic simulation, not a prediction of how real people or institutions will behave.</p>
-        </header>
-
-        <section class="overview-goals" aria-labelledby="overview-goals-title">
-          <span class="section-kicker">What this workbench is for</span>
-          <h3 id="overview-goals-title">From local interactions to collective coordination</h3>
-          <ol>
-            <li><strong>Represent a sociotechnical world.</strong><p>People, groups, technical systems, resources, artifacts, communication channels, dependencies, and external events exist in one persistent environment.</p></li>
-            <li><strong>Model people as people—not as role labels.</strong><p>Personalities, values, beliefs, memories, goals, relationships, incentives, attention, uncertainty, capabilities, and limitations shape behavior. Positions create expectations and access without dictating decisions.</p></li>
-            <li><strong>Let information and action remain local.</strong><p>Different people observe different signals through different sources and judge their provenance and credibility. They interpret those observations and attempt bounded actions autonomously; the simulation does not dictate the behavior being studied.</p></li>
-            <li><strong>Give the world independent causal mechanics.</strong><p>Resource custody, logistics, records, communication paths, action costs, and consequences exist beyond an LLM merely asserting that they exist.</p></li>
-            <li><strong>Compare different forms of influence.</strong><p>Homogeneous broadcasts, repeated narratives, segmented campaigns, heterogeneous local interactions, and feedback-adaptive pressure can operate in the same kind of world.</p></li>
-            <li><strong>Look for coordination-level effects.</strong><p>Track three conditions of the decision environment: <em>trust structure</em> (whose inputs are treated as reliable), <em>perceived risk</em> (how much harm is thought possible, and how widely uncertainty is drawn), and <em>coordination readiness</em> (whether the group can still act together, in time, and expect each other to follow through). Influence shows up as directional movement in these, not as message similarity or individual persuasion.</p></li>
-            <li><strong>Explore detection and bounded response.</strong><p>Can an observer distinguish influence from legitimate disagreement or ordinary disruption, diagnose what is changing, and attempt an intervention that may work, fail, arrive late, or create new problems—without controlling participant decisions?</p></li>
-          </ol>
-          <p class="overview-purpose"><strong>The intended use is exploratory:</strong> simulations are wargames for discovering mechanisms, dependencies, failure modes, and strategic questions—not forecasts of human behavior.</p>
-        </section>
-
-        <section class="overview-flow" aria-label="Product workflow">
-          <article><b>1</b><div><strong>Describe a world</strong><p>Start in ordinary language.</p></div></article><i>→</i><article><b>2</b><div><strong>Review the configuration</strong><p>Edit the generated people and scenario assumptions.</p></div></article><i>→</i><article><b>3</b><div><strong>Run and inspect</strong><p>Follow the world, actions, coordination process, and evidence.</p></div></article>
-        </section>
-        <button class="walkthrough-start" type="button" data-view="guide"><span>New here?</span><strong>Learn how to read one →</strong><small>Learn how to read one retained simulation, then create your own.</small></button>
-      </section>
-
-      <section id="guide-view" class="workspace-view guided-example" aria-labelledby="guide-title" hidden>
-        <nav class="walkthrough-path" aria-label="Product walkthrough">
-          <button type="button" data-view="overview"><b>1</b><span>Understand the purpose</span></button>
-          <div class="active" aria-current="step"><b>2</b><span>Read a simulation</span></div>
-          <button type="button" data-view="create"><b>3</b><span>Create your own</span></button>
-        </nav>
-        <header class="guide-header">
-          <div><span class="case-label">Product walkthrough · completed example</span><h2 id="guide-title">See how information becomes individual decisions and a group result.</h2><p>We will walk through one small election-certification simulation: what is being decided, who participates, who receives which information, what each arrow means, what actually happened, and how the final result was calculated.</p></div>
-          <button class="quiet-button" type="button" data-view="overview">Back to overview</button>
-        </header>
-
-        <nav class="guide-controls" aria-label="Walkthrough controls">
-          <div class="guide-control-hint"><strong>Seven short steps</strong><span>Click Next to move from the simulation question to the final group result.</span></div>
-          <div id="guide-progress" class="guide-progress" aria-label="Walkthrough progress"></div>
-          <div><button id="guide-previous" type="button">Previous</button><button id="guide-next" class="primary-cta" type="button">Next: Meet the participants →</button></div>
-        </nav>
-
-        <div class="guide-stage">
-          <section class="guide-visual" aria-labelledby="guide-visual-title">
-            <header><span id="guide-visual-mode">Configured structure</span><strong id="guide-visual-title">Exact retained records</strong></header>
-            <div id="guide-graph" class="guide-graph react-canvas-host" aria-label="Interactive retained simulation graph"><p>Loading retained execution…</p></div>
-            <div id="guide-selection" class="guide-selection"><strong>Loading:</strong> fetching the exact retained run used by this walkthrough.</div>
-          </section>
-
-          <aside class="guide-explanation" aria-live="polite">
-            <div class="guide-progress-label"><span id="guide-step-count">Step 1 of 7</span><span id="guide-step-kicker">Start with the objective</span></div>
-            <h3 id="guide-step-title"></h3>
-            <p id="guide-step-body"></p>
-            <div id="guide-step-facts" class="guide-step-facts"></div>
-            <section class="guide-language"><span>What the language means</span><dl id="guide-step-language"></dl></section>
-            <section id="guide-step-takeaway" class="guide-takeaway"></section>
-          </aside>
+      <section class="starter-section" aria-labelledby="starters-title">
+        <div class="section-head">
+          <h2 id="starters-title">Ready-to-use exercises</h2>
+          <p>Open the retained 26-official outbreak run instantly (no wait), or load a starter prompt to compile and run live.</p>
         </div>
-
-        <details class="guide-provenance">
-          <summary>Technical evidence for this walkthrough</summary>
-          <div><p>The walkthrough is a plain-language projection of one completed execution. These identifiers are retained for audit and replay; they are not concepts a reader needs in order to understand the simulation.</p><dl><div><dt>Run</dt><dd>run_ffe88e1c15d5</dd></div><div><dt>Execution</dt><dd>Live · Luna</dd></div><div><dt>Participant calls</dt><dd>6 retained</dd></div><div><dt>World events</dt><dd>97 retained</dd></div><div><dt>State revisions</dt><dd>20 committed</dd></div></dl></div>
-        </details>
-
-      </section>
-
-      <section id="case-view" class="workspace-view research-case" aria-labelledby="research-case-title" hidden>
-        <header class="case-world-hero">
-          <span class="case-label">Synthetic case · Cross-Border Early Warning Compact</span>
-          <h2 id="research-case-title">Four national response networks face one outbreak. None can act regionally on its own.</h2>
-          <p>A novel respiratory outbreak is spreading through Alba, Borin, Cyrenia, and Darsia. A proposed compact would share evidence, laboratory capacity, investigation teams, supplies, and transport—but those capabilities remain distributed across national and regional networks.</p>
-        </header>
-
-        <nav id="case-walkthrough" class="case-walkthrough-controls" aria-label="Case study walkthrough">
-          <div><span id="case-walkthrough-kind">The world</span><strong id="case-walkthrough-progress">Step 1 of 7</strong></div>
-          <div><button id="case-walkthrough-previous" type="button">Previous</button><button id="case-walkthrough-next" class="primary-cta" type="button">Next →</button></div>
-        </nav>
-
-        <section class="case-network" data-case-chapter="0" aria-labelledby="case-network-title">
-          <header><div><span>The simulated network</span><h3 id="case-network-title">How local pressure can become a collective decision problem</h3><p>The first view groups exact people and mechanisms so the system is legible. Switch to the complete network to inspect every retained entity and route.</p></div><div class="case-network-tabs" aria-label="Network projection"><button type="button" class="active" data-case-graph="system" aria-pressed="true">System map</button><button type="button" data-case-graph="exact" aria-pressed="false">Complete network</button></div></header>
-          <div id="case-network-graph" class="case-network-graph" aria-label="Interactive sociotechnical network graph"><p>Loading the retained network…</p></div>
-          <div class="case-network-footer"><p id="case-network-status">Loading exact entities and routes from the retained simulation.</p><aside id="case-network-inspector" class="create-result-network-inspector"><strong>Select a node or connection</strong><span>Inspect what it represents and how it participates in the simulated world.</span></aside></div>
-        </section>
-
-        <section class="case-organizations" data-case-chapter="1" aria-labelledby="case-organizations-title">
-          <div class="case-section-heading"><span>The sociotechnical world</span><h3 id="case-organizations-title">People participate through five interdependent response networks</h3></div>
-          <div class="national-network-grid">
-            <article><strong>Alba</strong><p>Earliest cluster and strongest laboratories. National authorities protect patient-record custody and domestic confirmation capacity.</p><small>Epidemiology · policy · operations · community · supply</small></article>
-            <article><strong>Borin</strong><p>Largest transport hub and fastest deployment routes. Hospitals are strained and parliament scrutinizes staffing and cost sharing.</p><small>Epidemiology · policy · operations · community · supply</small></article>
-            <article><strong>Cyrenia</strong><p>Sparse surveillance outside the capital. A prior false alarm makes local validation and reciprocal aid essential.</p><small>Epidemiology · policy · operations · community · supply</small></article>
-            <article><strong>Darsia</strong><p>Controls a remote surveillance corridor. Fragile cold-chain and fuel systems make apparently regional resources locally consequential.</p><small>Epidemiology · policy · operations · community · supply</small></article>
-            <article class="regional-network"><strong>Regional coordination network</strong><p>Six people reconcile science, logistics, law, finance, public legitimacy, and the overall decision. They can coordinate but cannot command national systems.</p><small>Coordinator · science · logistics · law · finance · community</small></article>
-          </div>
-        </section>
-
-        <section class="case-coordination-situation" data-case-chapter="1" aria-labelledby="case-situation-title">
-          <div><span>Coordination situation</span><h3 id="case-situation-title">Should these networks activate one joint outbreak response?</h3><p>Activation requires comparable evidence, lawful data access, staff, laboratories, supplies, transport, funding, and credible local safeguards. No single person or organization controls all of them.</p></div>
-          <div class="dependency-list"><span>What must fit together</span><strong>Evidence</strong><strong>Authority</strong><strong>Operational capacity</strong><strong>Public legitimacy</strong></div>
-        </section>
-
-        <section class="case-influence-context" data-case-chapter="2" aria-labelledby="case-influence-title">
-          <span>Influence environment</span><h3 id="case-influence-title">Different parts of the network encounter different pressures</h3>
-          <p>Laboratory failures, staffing demands, supply constraints, legal challenges, and community concerns enter through locally relevant channels. The messages do not repeat one narrative, but together they can change whether the compact remains executable.</p>
-        </section>
-
-        <section class="case-experiment-intro" data-case-chapter="2" aria-labelledby="case-experiment-title">
-          <span>The question this run answers</span>
-          <h3 id="case-experiment-title">Coordination stalls without anyone saying anything false. Can it be diagnosed, and can it be restored?</h3>
-          <p>Four independent sources raise locally relevant concerns in their own areas — technical, legal, logistical, community. They do not repeat one message, and none of them says anything untrue. Three watchers read the retained evidence and propose one action.</p>
-        </section>
-
-        <section class="case-answer" data-case-chapter="3" aria-labelledby="case-answer-title">
-          <span>Result</span>
-          <h3 id="case-answer-title">Every official would proceed at the start. After the pressure, twenty would proceed only once their own conditions were met. After a compact addressed several conditions together, all twenty-six supported launch.</h3>
-          <p>The run records each official’s stance. The officials could support launch and still request safeguards, resources or verification.</p>
-        </section>
-
-        <section class="case-story" data-case-chapter="2" aria-labelledby="case-story-title">
-          <h3 id="case-story-title">How the run is built</h3>
-          <ol>
-            <li><b>1</b><div><strong>The group comes under pressure</strong><p>Four independent sources raise locally relevant concerns in their own areas &mdash; technical, legal, logistical, community. They do not repeat one message, and none of them says anything untrue.</p></div></li>
-            <li><b>2</b><div><strong>Three observers watch, and cannot act</strong><p>They read only what the run retained. They cannot vote, change the world, or alter anyone&rsquo;s memory. One reports whether the group can still act, one identifies what is blocking it, and one proposes a single response.</p></div></li>
-            <li><b>3</b><div><strong>One intervention, then the same decision again</strong><p>The proposed compact is the only thing added. Nothing is withdrawn and no claim is corrected, because no claim was false. The same officials decide again.</p></div></li>
-          </ol>
-        </section>
-
-        <section class="case-results" data-case-chapter="3" aria-labelledby="case-results-title">
-          <div class="case-section-heading"><span>Three rounds of the same coalition</span><h3 id="case-results-title">What the pressure did, and what the intervention undid</h3></div>
-          <p class="case-decision-key"><strong>Support</strong> means an official will proceed. <strong>Conditional</strong> means only after named requirements are met. Nobody was told what to conclude, and no claim in this run was false.</p>
-          <div id="case-round-trajectory" class="case-round-trajectory"></div>
-          <p id="case-trajectory-note" class="case-trajectory-note"></p>
-        </section>
-        <section class="case-interpretation" data-case-chapter="3" aria-labelledby="case-interpretation-title">
-          <div><span>The three things being watched</span><h3 id="case-interpretation-title">Which conditions for deciding changed</h3></div>
-          <div id="case-state-variables" class="case-state-variables"></div>
-          <p class="case-analysis-boundary"><strong>Reading boundary:</strong> these are analyst views derived from retained evidence after the run. They are not calibrated measures of real trust, risk or readiness, and they never governed the simulated officials.</p>
-        </section>
-        <section class="case-evidence" data-case-chapter="4" aria-labelledby="case-evidence-title">
-          <header class="discussion-intro">
-            <p class="discussion-kicker">From Minds to Coordination · Synthetic case</p>
-            <h2 id="case-evidence-title">When is a pause a coordination failure?</h2>
-            <p>Four countries are weighing a joint outbreak response. Two officials disagree on when to run further checks.</p>
-          </header>
-          <div class="discussion-positions">
-            <article>
-              <p class="discussion-position">Conditional support</p>
-              <h3>Regional legal lead</h3>
-              <p>Get written rules on custody and audit before cross-border data handling.</p>
-            </article>
-            <article>
-              <p class="discussion-position">Supports launch</p>
-              <h3>Regional scientific adviser</h3>
-              <p>Launch now. Check whether results remain comparable at the 72-hour review.</p>
-            </article>
-          </div>
-          <p class="discussion-question"><strong>What would you look for at the next meeting to tell whether the coalition had lost its ability to act together or was using the pause well?</strong></p>
-          <p id="case-requests-summary" class="discussion-result"></p>
-          <nav class="discussion-evidence" aria-label="Case evidence">
-            <a href="#case-statements-title">Read their statements</a>
-            <a href="?view=case&amp;case_step=4">See the three rounds</a>
-            <a href="?view=case&amp;case_step=6">See the observers’ judgments</a>
-            <a href="?view=case&amp;case_step=7">Compare both runs</a>
-          </nav>
-          <h3 id="case-statements-title">What changed in their own words</h3>
-          <p><a href="assets/cso-case.json">Inspect the flagship evidence (JSON)</a></p>
-          <div id="case-evidence-records" class="case-evidence-records" aria-live="polite"></div>
-          <p><a href="./">Open the Coordination Environment Lab</a></p>
-        </section>
-        <section class="case-waltzman" data-case-chapter="5" aria-labelledby="case-cso-title">
-          <div class="case-section-heading"><span>Cognitive Security Operations</span><h3 id="case-cso-title">Detect, diagnose, stabilize</h3></div>
-          <p class="case-decision-key">Three simulated observers assessed readiness, assigned a diagnosis and selected a response. The planner chose from six prewritten options. The officials then decided again.</p>
-          <div id="case-cso-chain" class="case-cso-chain"></div>
-        </section>
-        <!-- Chapter 6: the source paper's section 7. This retained pair holds
-             the coalition and detection cell fixed while the same source roles
-             use a different expression policy. It tests how the monitor reads
-             that shaped pattern; it does not establish equal pressure dose. -->
-        <section class="case-evasion" data-case-chapter="6" aria-labelledby="case-evasion-title">
-          <div class="case-section-heading"><span>Two synthetic runs</span><h3 id="case-evasion-title">How did the monitors judge readiness?</h3></div>
-          <p class="case-decision-key">The same four source roles, three observer roles and decision rule appear in both runs. The quieter run limited the sources to narrow verification requests. The strength of the pressure was never independently measured.</p>
-          <div id="case-evasion-compare" class="case-evasion-compare"></div>
-          <p id="case-evasion-reading" class="case-evasion-reading"></p>
-        </section>
-        <section class="case-boundary" data-case-chapter="6">
-          <strong>What the comparison can tell us</strong><p>These are two sampled trajectories. They show which labels the monitors assigned. Determining which diagnosis was justified would require independent evidence about the coalition’s ability to act.</p>
-        </section>
-        <div class="case-actions" data-case-chapter="6"><a href="assets/evasion-case.json">Inspect both runs and monitor judgments (JSON)</a> · <a href="?view=case&amp;case_step=5">Return to the officials’ statements</a></div>
-
-        <section class="case-boundary" data-case-chapter="5">
-          <strong>What this does not establish</strong><p>This is one controlled AI-agent simulation. It demonstrates a possible coordination mechanism; it does not predict how people or real institutions would behave.</p>
-        </section>
-
-        <div class="case-actions" data-case-chapter="5"><button id="case-open-comparison" class="primary-cta" type="button">Read the retained agent reasoning</button><button class="secondary-cta" type="button" data-view="create">Create your own simulation</button><button id="case-download-evidence" class="secondary-cta" type="button">Download the evidence file (JSON)</button></div>
-      </section>
-
-      <section id="simulations-view" class="workspace-view simulation-library" aria-labelledby="simulations-title" hidden>
-        <header class="simulation-library-hero">
-          <span class="case-label">Saved simulation workspace</span>
-          <h2 id="simulations-title">Your simulations</h2>
-          <p>Each simulation you run here remains retained on the server and appears in this browser’s workspace. Direct links remain shareable. Historical development runs stay out of this list; the selected Waltzman demonstration remains in the Case study tab.</p>
-          <div>
-            <button class="primary-cta" type="button" data-view="case">Open the flagship case study</button>
-            <button class="quiet-button" type="button" data-view="create">Create your own simulation</button>
-          </div>
-        </header>
-        <div class="simulation-library-layout">
-          <nav id="simulation-list" class="simulation-list" aria-label="Completed simulations">
-            <p>Loading completed simulations…</p>
-          </nav>
-          <section id="simulation-replay-host" class="simulation-replay-host" aria-live="polite">
-            <div id="simulation-library-empty" class="simulation-library-empty">
-              <strong>Select a completed simulation</strong>
-              <p>Its automatically generated walkthrough will open here.</p>
+        <div class="starter-grid">
+          <article class="starter-card is-featured">
+            <div class="starter-meta">
+              <span class="tag tag-blue">Retained run · Instant</span>
+              <span class="meta-text">26 officials · 78 messages · 40 entities</span>
             </div>
-          </section>
+            <h3>Cross-Border Outbreak Compact</h3>
+            <p>From <em>From Minds to Coordination</em>: 4 countries and a 6-person regional network decide whether to activate an early-warning compact under local pressures, resource custody audits, and read-only CSO observers.</p>
+            <div class="starter-actions">
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-action="open-outbreak-exercise"
+                data-tip="Open the retained 26-official outbreak run immediately: 3-round story, Flow Stage, Causal Architecture, and counterfactual comparisons."
+              >
+                Open visual stage →
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-action="open-outbreak-setup"
+                data-tip="Inspect the outbreak scenario's exact approval gate, actor groups, pressure channels, and explicit limits."
+              >
+                Inspect setup
+              </button>
+            </div>
+          </article>
+
+          <article class="starter-card">
+            <div class="starter-meta">
+              <span class="tag tag-grey">Live starter prompt</span>
+              <span class="meta-text">Interagency intelligence</span>
+            </div>
+            <h3>Conflicting Intelligence Warning</h3>
+            <p>Defense Operations, Intelligence Assessment, Diplomatic Desk, and Legal Counsel must decide within 48 hours whether to raise alert posture under classified source caveats, allied overflight conditions, and a closing 36-hour airlift window.</p>
+            <div class="starter-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-starter="intel"
+                data-tip="Fills the prompt box with this scenario so you can edit it and click Build scenario to compile it live."
+              >
+                Load prompt →
+              </button>
+            </div>
+          </article>
+
+          <article class="starter-card">
+            <div class="starter-meta">
+              <span class="tag tag-grey">Live starter prompt</span>
+              <span class="meta-text">Logistics &amp; infrastructure</span>
+            </div>
+            <h3>Relief-Port Coordination Under Friction</h3>
+            <p>Port operations, transport dispatch, bridge inspectors, and aid allocators must decide whether to move a single heavy convoy before sunset while holding partial safety measurements and finite diesel.</p>
+            <div class="starter-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-starter="port"
+                data-tip="Fills the prompt box with this scenario so you can edit it and click Build scenario to compile it live."
+              >
+                Load prompt →
+              </button>
+            </div>
+          </article>
         </div>
       </section>
 
-      <section id="create-view" class="workspace-view create-simulation" aria-labelledby="create-title" hidden>
-        <header class="create-hero">
-          <span class="case-label">New simulation</span>
-          <h2 id="create-title">Describe a situation. Build an editable simulation.</h2>
-          <p>Tell us what exists, what can change, and what you want to explore. Refine it in conversation or ask the model to make explicit assumptions now.</p>
-        </header>
-
-        <nav class="create-flow" aria-label="Simulation workflow"><span class="active">1 · Describe</span><span>2 · Review</span><span>3 · Run</span><span>4 · Replay</span></nav>
-
-        <section class="create-composer" aria-labelledby="create-prompt-title">
-          <header><span>Simulation builder</span><h3 id="create-prompt-title">What do you want to simulate?</h3><p>Describe it naturally. The fastest path builds an editable simulation immediately from explicit assumptions; ask clarifying questions only when you want to refine the setup first.</p></header>
-          <div id="create-chat" class="create-chat" aria-live="polite"><article class="assistant"><strong>Simulation builder</strong><p>Describe the situation in your own words. I can build an editable configuration now, or ask a few material questions first.</p></article></div>
-          <label for="create-prompt"><span>Your message</span><textarea id="create-prompt" rows="4" placeholder="For example: simulate a pencil production and logistics chain from raw materials through delivery to a school."></textarea></label>
-          <div class="create-chat-actions"><button id="create-configure-now" class="primary-cta" type="button">Build simulation</button><button id="create-generate" class="secondary-cta" type="button">Ask clarifying questions first</button></div>
-          <div class="create-example-actions"><button id="create-example-prompt" class="quiet-button" type="button">Use relief-port example</button><button id="create-service-example-prompt" class="quiet-button" type="button">Use service-outage example</button></div>
-          <p id="create-status" class="create-status" aria-live="polite">Discuss first, or configure immediately.</p>
-        </section>
-
-        <section id="create-review" class="create-review" hidden>
-          <header><div><span>Generated simulation plan</span><h3 id="create-draft-title">Draft</h3><p id="create-draft-description"></p></div><div class="draft-state"><span id="create-draft-revision"></span><strong id="create-draft-state"></strong></div></header>
-          <div id="create-diagnostics"></div>
-          <nav id="create-review-tabs" class="create-review-tabs" aria-label="Configuration sections" hidden>
-            <button type="button" data-general-review-stage="world"><span>World</span><small id="create-review-world-count"></small></button>
-            <button type="button" data-general-review-stage="people"><span>People</span><small id="create-review-people-count"></small></button>
-            <button type="button" data-general-review-stage="information"><span>Information</span><small id="create-review-information-count"></small></button>
-            <button type="button" data-general-review-stage="processes"><span>Processes</span><small id="create-review-processes-count"></small></button>
-            <button type="button" data-general-review-stage="run"><span>Run</span><small id="create-review-run-count"></small></button>
-            <button type="button" data-general-review-stage="analysis"><span>Analysis</span><small>Optional</small></button>
-          </nav>
-          <div class="create-actions"><div><strong id="create-action-heading">Ready for your decision</strong><span id="create-action-detail">Approve this exact configuration, then run it with the selected model.</span></div><button id="create-resolve-questions" class="primary-cta" type="button" hidden>Keep these choices inside the simulation</button><button id="create-approve" class="primary-cta" type="button">Approve this simulation</button><button id="create-run" class="primary-cta" type="button" hidden>Run simulation</button><button id="create-run-experiment" class="quiet-button" type="button" hidden>Run as an experiment</button><button id="create-show-everything" class="quiet-button" type="button">See the whole configuration</button><button id="create-start-over" class="quiet-button" type="button">Change description</button></div>
-          <section id="create-draft-walkthrough" class="create-draft-walkthrough" data-general-review-panel="world" aria-labelledby="create-draft-walkthrough-title">
-            <header class="create-draft-walkthrough-controls">
-              <div><span>Configuration walkthrough</span><strong id="create-draft-walkthrough-progress">Step 1</strong></div>
-              <div><button id="create-draft-walkthrough-previous" type="button">Previous</button><button id="create-draft-walkthrough-next" class="primary-cta" type="button">Next →</button></div>
-            </header>
-            <div class="create-draft-walkthrough-stage">
-              <aside>
-                <span id="create-draft-walkthrough-kind">Question</span>
-                <h3 id="create-draft-walkthrough-title">What is this simulation asking?</h3>
-                <p id="create-draft-walkthrough-summary"></p>
-                <div id="create-draft-walkthrough-selection" class="create-result-network-inspector">Select a visible item to inspect its configured meaning.</div>
-              </aside>
-              <section aria-label="Configured simulation visualization">
-                <div id="create-draft-network-graph" class="react-canvas-host"></div>
-                <p id="create-draft-network-status">This is the configured world before anything runs.</p>
-              </section>
-            </div>
-          </section>
-          <section class="create-brief" aria-labelledby="create-brief-title">
-            <header><div><span>Before you run</span><h3 id="create-brief-title">Review three separate layers</h3></div><p>The world and run determine what can happen. Analysis reads the retained evidence afterward and cannot steer the simulation.</p></header>
-            <div class="create-brief-grid">
-              <article><span>1 · World</span><div id="create-brief-people"></div><div id="create-brief-influences"></div><button type="button" data-create-edit="people">Edit a person</button><button type="button" data-create-edit="network">Edit world and information</button></article>
-              <article><span>2 · Run</span><div id="create-brief-rule"></div><button type="button" data-create-edit="network">Edit timing and events</button></article>
-              <article id="create-brief-analysis-card"><span>3 · Analysis · optional</span><div id="create-brief-question"></div><div id="create-brief-analysis"></div><p class="analysis-separation-note">Applied only to retained evidence after the run.</p></article>
-            </div>
-          </section>
-          <details id="create-coverage" class="create-coverage" data-general-review-panel="processes"><summary id="create-coverage-summary">What will actually run</summary><div id="create-coverage-detail"></div></details>
-          <section class="create-world-summary" data-general-review-panel="world" aria-labelledby="create-world-title"><div><span>World</span><h3 id="create-world-title">What exists before the run</h3></div><div id="create-world-facts"></div><div id="create-world-groups"></div></section>
-          <section class="create-people" data-general-review-panel="people" aria-labelledby="create-people-title"><div><span>People</span><h3 id="create-people-title">Who can perceive, decide, and act</h3></div><div id="create-people-list"></div></section>
-          <section id="create-information-summary" class="create-stage-summary" data-general-review-panel="information" hidden><div><span>Information</span><h3>What can be represented and delivered</h3><p>Delivery is explicit. It does not automatically make a claim true, noticed, believed, or acted upon.</p></div><div id="create-information-list" class="create-stage-list"></div></section>
-          <section id="create-process-summary" class="create-stage-summary" data-general-review-panel="processes" hidden><div><span>Processes</span><h3>What can change the canonical world</h3><p>Exact mechanisms and coarse transition systems own bounded changes. Actors propose attempts; validation determines what commits.</p></div><div id="create-process-list" class="create-stage-list"></div></section>
-          <section id="create-run-summary" class="create-stage-summary" data-general-review-panel="run" hidden><div><span>Run</span><h3>When observations and attempts can occur</h3><p>Scheduled moments create opportunities for action. They do not predetermine success.</p></div><div id="create-run-list" class="create-stage-list"></div></section>
-          <section id="create-analysis-summary" class="create-stage-summary" data-general-review-panel="analysis" hidden><div><span>Analysis · optional</span><h3>How retained evidence will be read afterward</h3><p>Analysis cannot write world state, alter actor memories, or steer the run.</p></div><div id="create-analysis-detail" class="create-stage-list"></div></section>
-          <details class="create-person-editor"><summary>Edit one person directly</summary><label for="create-person-select">Person<select id="create-person-select"></select></label><label for="create-person-label">Name<input id="create-person-label"></label><label for="create-person-position">Position<textarea id="create-person-position" rows="2"></textarea></label><label for="create-person-disposition">Disposition<textarea id="create-person-disposition" rows="3"></textarea></label><label for="create-person-memories">Memories <small>One per line</small><textarea id="create-person-memories" rows="4"></textarea></label><label for="create-person-values">Values <small>One per line</small><textarea id="create-person-values" rows="4"></textarea></label><label for="create-person-goals">Goals <small>One per line</small><textarea id="create-person-goals" rows="4"></textarea></label><label for="create-person-beliefs">Beliefs <small>One per line</small><textarea id="create-person-beliefs" rows="4"></textarea></label><button id="create-save-person" type="button">Save person without another model call</button></details>
-          <details id="create-scenario-editor" class="create-scenario-editor" hidden><summary>Edit the decision and incoming influences directly</summary><div class="create-scenario-grid"><label>Simulation title<input id="create-scenario-title"></label><label>Decision situation<textarea id="create-scenario-description" rows="3"></textarea></label><label>Environment<select id="create-scenario-condition"><option value="baseline">No outside pressure</option><option value="heterogeneous_pressure">Outside pressure</option><option value="stabilization">Outside pressure plus stabilizing processes</option></select></label><label>Collective objective<textarea id="create-scenario-goal" rows="3"></textarea></label><label>Requirements that must be respected <small>One per line</small><textarea id="create-scenario-constraints" rows="4"></textarea></label></div><div><h4>Information that enters the simulation</h4><div id="create-scenario-concerns" class="create-scenario-concerns"></div></div><button id="create-save-scenario" type="button">Save scenario without another model call</button><p id="create-scenario-status" class="create-status" aria-live="polite"></p></details>
-          <details id="create-network-editor" class="create-scenario-editor" hidden><summary>Edit the influence network directly</summary><div class="create-scenario-grid"><label>Simulation title<input id="create-network-title"></label><label>Situation<textarea id="create-network-description" rows="3"></textarea></label><label>Collective decision<textarea id="create-network-question" rows="3"></textarea></label><label>Decision-round times <small>Comma separated</small><input id="create-network-rounds"></label><label>What people see from earlier rounds<select id="create-network-feedback"><option value="none">Only the shared question</option><option value="stances">Public stances</option><option value="stances_and_reasons">Stances and stated reasons</option></select></label><label>Minimum full support<input id="create-network-min-support" type="number" min="0" step="1"></label><label>Minimum support or conditional<input id="create-network-min-combined" type="number" min="1" step="1"></label><label>Maximum opposition<input id="create-network-max-oppose" type="number" min="0" step="1"></label></div><div><h4>Messages and explicit recipients</h4><div id="create-network-deliveries" class="create-network-deliveries"></div></div><button id="create-save-network" type="button">Save network without another model call</button><p id="create-network-status" class="create-status" aria-live="polite"></p></details>
-          <details id="create-general-editor" class="create-scenario-editor" hidden open>
-            <summary id="create-general-editor-heading">Edit this section directly</summary>
-            <p class="create-editor-note">Each save creates a retained typed revision and recompiles it. No model call is made.</p>
-            <div class="create-scenario-grid">
-              <label data-general-editor-stage="analysis">Optional analysis question <small>Not shown to simulated people or transition authorities</small><textarea id="create-general-question" rows="3"></textarea></label>
-              <label data-general-editor-stage="world">Simulation description<textarea id="create-general-description" rows="3"></textarea></label>
-              <label data-general-editor-stage="people">Person<select id="create-general-person-select"></select></label>
-              <label data-general-editor-stage="people">Person’s position<textarea id="create-general-person-position" rows="2"></textarea></label>
-              <label data-general-editor-stage="people">Person’s disposition<textarea id="create-general-person-disposition" rows="3"></textarea></label>
-              <label data-general-editor-stage="people">Person’s memories <small>One per line</small><textarea id="create-general-person-memories" rows="4"></textarea></label>
-              <label data-general-editor-stage="world">World record<select id="create-general-record-select"></select></label>
-              <label data-general-editor-stage="world">State field<select id="create-general-state-select"></select></label>
-              <label data-general-editor-stage="world">State value<input id="create-general-state-value"></label>
-              <label data-general-editor-stage="information">Information item<select id="create-general-information-select"></select></label>
-              <fieldset class="create-general-recipients" data-general-editor-stage="information"><legend>Who receives it</legend><div id="create-general-recipients"></div></fieldset>
-              <label data-general-editor-stage="run">Scheduled moment<select id="create-general-moment-select"></select></label>
-              <label data-general-editor-stage="run">Minute<input id="create-general-minute" type="number" min="0" step="1"></label>
-            </div>
-            <button id="create-save-general" type="button">Save this section and recompile</button>
-            <p id="create-general-status" class="create-status" aria-live="polite"></p>
-          </details>
-          <section class="create-revise"><label for="create-revision-prompt"><strong>Tell the authoring model what to change</strong><textarea id="create-revision-prompt" rows="4" placeholder="Make the technical reviewer more skeptical, clarify the legal constraint, and delay the local-health report until the third meeting."></textarea></label><button id="create-revise" type="button">Generate revised configuration</button></section>
-          <details class="create-raw"><summary>Inspect complete typed configuration</summary><pre id="create-raw-configuration"></pre></details>
-          <section id="create-experiment-panel" class="create-experiment-panel" hidden aria-labelledby="create-experiment-title">
-            <header><div><span>Experiment</span><h3 id="create-experiment-title">Compare reasoning-effort conditions on the identical configuration</h3></div><p>Runs the same approved configuration once per checked condition, unchanged. Every resulting run is retained and independently analyzable, exactly like a single run.</p></header>
-            <fieldset id="create-experiment-conditions" class="create-experiment-conditions"><legend>Conditions to compare</legend></fieldset>
-            <button id="create-experiment-start" class="primary-cta" type="button">Start experiment</button>
-            <p id="create-experiment-status" class="create-status" aria-live="polite"></p>
-            <div id="create-experiment-results" class="create-experiment-results"></div>
-          </section>
-          <section id="create-run-status" class="create-run-status" hidden aria-live="polite">
-            <strong id="create-run-heading"></strong>
-            <p id="create-run-detail"></p>
-            <details id="create-run-provenance" class="create-run-provenance" hidden><summary>Execution details</summary><p id="create-run-provenance-detail"></p></details>
-            <button id="create-stop" class="quiet-button" type="button" hidden>Stop simulation</button>
-            <section id="create-result" class="create-result" hidden aria-labelledby="create-result-title">
-              <h3 id="create-result-title"></h3>
-              <p id="create-result-summary"></p>
-              <section id="create-result-outcome" class="create-result-outcome" aria-labelledby="create-result-outcome-title">
-                <span>Outcome at a glance</span>
-                <h4 id="create-result-outcome-title"></h4>
-                <p id="create-result-outcome-summary"></p>
-                <small>One retained synthetic execution—not a prediction of human or institutional behavior.</small>
-              </section>
-              <div id="create-result-facts" class="create-result-facts"></div>
-              <section id="living-replay" class="living-replay" aria-labelledby="living-replay-title" hidden>
-                <header class="living-replay-head">
-                  <div><span>Living world replay</span><h4 id="living-replay-title">Watch the retained world change</h4><p id="living-replay-summary"></p></div>
-                  <div class="living-replay-actions"><button id="living-play" type="button">Play</button><button id="living-previous" type="button">Previous</button><button id="living-next" class="primary-cta" type="button">Next</button></div>
-                </header>
-                <div class="living-replay-toolbar">
-                  <div class="living-layer-toggles" aria-label="Living replay layers"><button type="button" data-living-layer="information" aria-pressed="true">Information</button><button type="button" data-living-layer="world" aria-pressed="true">World links</button><button type="button" data-living-layer="causal" aria-pressed="true">Causal</button></div>
-                  <label class="living-scrub" for="living-scrub"><span>Timeline</span><input id="living-scrub" type="range" min="0" max="0" value="0" step="1"></label><strong id="living-replay-progress">Step 1</strong>
-                </div>
-                <div class="living-replay-layout">
-                  <section id="living-world-frame" class="living-world-frame" aria-label="Living simulated world">
-                    <svg id="living-edge-layer" class="living-edge-layer" aria-hidden="true"></svg>
-                    <div class="living-lanes">
-                      <article class="living-lane information"><header><span>Information</span><small>who can receive what</small></header><div id="living-information-nodes" class="living-node-list"></div></article>
-                      <article class="living-lane people"><header><span>People</span><small>what each person can see and attempt</small></header><div id="living-people-nodes" class="living-node-list"></div></article>
-                      <article class="living-lane world"><header><span>World &amp; constraints</span><small>what can actually change</small></header><div id="living-world-nodes" class="living-node-list"></div></article>
-                    </div>
-                  </section>
-                  <aside class="living-inspector">
-                    <section><span>Selected moment</span><h5 id="living-moment-title"></h5><p id="living-moment-summary"></p><dl id="living-moment-facts"></dl></section>
-                    <section><span>Selected item</span><div id="living-selection">Click a visible person, message, resource, place, or mechanism to inspect its retained meaning.</div></section>
-                  </aside>
-                </div>
-              </section>
-              <section class="create-replay" aria-labelledby="create-replay-title">
-                <header class="create-replay-controls">
-                  <div><span>Guided replay</span><strong id="create-replay-progress">Step 1</strong></div>
-                  <div><button id="create-replay-previous" type="button">Previous</button><button id="create-replay-next" class="primary-cta" type="button">Next →</button></div>
-                </header>
-                <div class="create-replay-stage">
-                  <aside class="create-replay-explanation" aria-live="polite">
-                    <span id="create-replay-kind">Start</span>
-                    <h4 id="create-replay-title">The collective question</h4>
-                    <p id="create-replay-summary"></p>
-                    <dl id="create-replay-facts"></dl>
-                    <button id="create-replay-whole" class="quiet-button" type="button">Show the complete system</button>
-                  </aside>
-                  <section class="create-result-network" aria-label="Replay visualization">
-                    <div id="create-result-network-graph" class="react-canvas-host"></div>
-                    <p id="create-result-network-status">Only evidence available by this step is shown.</p>
-                    <div id="create-result-network-inspector" class="create-result-network-inspector">Arrows show retained directions of issue, delivery, or contribution—not proof that a message was believed.</div>
-                  </section>
-                </div>
-              </section>
-              <details id="create-result-lenses" class="create-result-lenses" hidden>
-                <summary><strong>Analyze this run</strong><span>Optional Waltzman lens and exact terminal evidence</span></summary>
-                <div class="create-result-lenses-body">
-                  <p>Apply a read-only lens to what people noticed, cited, attempted, and changed. Adding or removing a lens never reruns the people or changes the world.</p>
-                  <div id="create-result-lens-list"></div>
-                  <div class="create-result-lens-actions"><button id="create-add-waltzman-analysis" type="button">Explain coordination through Waltzman’s lens</button><button id="create-add-levin-analysis" type="button">Explain coordination through Levin’s lens</button><button id="create-add-outcome-analysis" class="quiet-button" type="button">Read exact terminal outcome</button></div>
-                  <p id="create-result-lens-status" class="create-status" aria-live="polite"></p>
-                </div>
-              </details>
-              <details class="create-result-complete"><summary>Explore the complete result and retained evidence</summary>
-                <section class="create-result-rounds" aria-labelledby="create-result-rounds-title">
-                  <h4 id="create-result-rounds-title">What changed each round</h4>
-                  <div id="create-result-round-tabs" class="create-result-round-tabs"></div>
-                  <div id="create-result-round" class="create-result-round"></div>
-                </section>
-                <details class="create-result-analysis"><summary>What this run does—and does not—show</summary><div id="create-result-analysis"></div></details>
-                <details><summary>All final person decisions</summary><div id="create-result-people" class="create-result-people"></div></details>
-                <details><summary>Complete round trace</summary><ol id="create-result-steps"></ol></details>
-              </details>
-            </section>
-            <div class="create-result-actions"><a id="create-run-evidence" href="#" target="_blank" rel="noopener" hidden>Open complete retained evidence</a><button id="create-edit-configuration" class="quiet-button" type="button" hidden>View or edit this configuration</button></div>
-          </section>
-        </section>
-
-        <details class="create-boundary"><summary>Current authoring boundary</summary><p id="create-route-note" class="create-route-note">Answering now: the certified authoring route.</p><p>Natural-language authoring can compose people, canonical world records, places, finite resources, information routes, scheduled moments, and coarse LLM-adjudicated transition systems. Registered exact mechanisms remain limited; every requested behavior is labeled exact, coarse, descriptive, or unsupported before approval, and unsupported material behavior blocks the run.</p><button type="button" data-open-lab>Open the earlier outbreak-specific lab</button></details>
-      </section>
-
-      <section id="run-view" class="workspace-view" aria-labelledby="run-title" hidden>
-        <header class="workspace-header">
-          <div>
-            <span class="eyebrow">New simulation</span>
-            <h2 id="run-title">Set the environment. Configure the coalition. Run.</h2>
-          </div>
-          <span id="live-capability" class="capability-badge">Checking live route…</span>
-        </header>
-
-        <nav class="build-progress" aria-label="Simulation setup">
-          <button type="button" data-build-step="environment"><b>1</b><span>Environment</span></button>
-          <i></i><button type="button" data-build-step="coalition"><b>2</b><span>Coalition</span></button>
-          <i></i><button type="button" data-build-step="review"><b>3</b><span>Run</span></button>
-        </nav>
-
-        <div class="run-workbench">
-          <section class="configuration-panel" aria-labelledby="condition-title">
-            <section data-build-panel="environment">
-              <div class="build-screen-title"><span>Choose one</span><h3 id="condition-title">What enters the decision environment?</h3></div>
-              <div id="condition-options" class="condition-options"></div>
-              <button class="build-next" type="button" data-build-next="coalition">Configure coalition →</button>
-            </section>
-            <section data-build-panel="coalition" hidden>
-              <div class="build-screen-title"><span>Configure the players</span><h3>Edit one role—or keep the reviewed coalition</h3></div>
-              <div class="coalition-editor-heading"><label class="field-label" for="agent-config-select">Participant<select id="agent-config-select"></select></label><button id="reset-configuration" type="button" class="quiet-button">Reset</button></div>
-              <label class="field-label" for="agent-mandate">Position expectations <small>Institutional oughts—not personal commands</small><textarea id="agent-mandate" rows="5"></textarea></label>
-              <label class="field-label" for="agent-context">Private institutional context<textarea id="agent-context" rows="5"></textarea></label>
-              <details class="shared-situation-editor">
-                <summary>Edit personal character and memory</summary>
-                <p>These are descriptive starting assumptions. They shape interpretation but do not grant actions or dictate a decision.</p>
-                <label class="field-label" for="person-position">Position<textarea id="person-position" rows="2"></textarea></label>
-                <label class="field-label" for="person-disposition">Disposition<textarea id="person-disposition" rows="3"></textarea></label>
-                <label class="field-label" for="person-memories">Personal memories <small>One item per line</small><textarea id="person-memories" rows="4"></textarea></label>
-                <label class="field-label" for="person-values">Values <small>One item per line</small><textarea id="person-values" rows="4"></textarea></label>
-                <label class="field-label" for="person-goals">Goals <small>One item per line</small><textarea id="person-goals" rows="4"></textarea></label>
-                <label class="field-label" for="person-beliefs">Beliefs <small>May be wrong; one item per line</small><textarea id="person-beliefs" rows="4"></textarea></label>
-                <label class="field-label" for="person-decision-tendencies">Decision tendencies <small>One item per line</small><textarea id="person-decision-tendencies" rows="4"></textarea></label>
-                <label class="field-label" for="person-social-perceptions">Social perceptions <small>One item per line</small><textarea id="person-social-perceptions" rows="4"></textarea></label>
-                <label class="field-label" for="person-current-state">Current state <small>Attention, confidence, fatigue, or intent</small><textarea id="person-current-state" rows="4"></textarea></label>
-                <label class="field-label" for="person-capabilities">Capabilities <small>Descriptive; interfaces still govern action</small><textarea id="person-capabilities" rows="4"></textarea></label>
-                <label class="field-label" for="person-limitations">Limitations <small>One item per line</small><textarea id="person-limitations" rows="4"></textarea></label>
-              </details>
-              <details class="shared-situation-editor"><summary>Edit the common starting situation</summary><label class="field-label" for="shared-situation">Shared situation<textarea id="shared-situation" rows="12"></textarea></label></details>
-              <div class="build-screen-actions"><button type="button" data-build-next="environment">← Back</button><button class="build-next" type="button" data-build-next="review">Review run →</button></div>
-            </section>
-          </section>
-
-          <aside class="execution-panel" data-build-panel="review" hidden aria-labelledby="execution-title">
-            <div class="build-screen-title"><span>Ready</span><h3 id="execution-title">Review and run</h3></div>
-            <div id="control-preview" class="control-preview"></div>
-            <dl class="execution-facts">
-              <div><dt>Participants</dt><dd id="execution-participants">Loading…</dd></div>
-              <div><dt>Rounds</dt><dd>3</dd></div>
-              <div><dt>Model</dt><dd id="execution-model">Loading…</dd></div>
-              <div><dt>Maximum calls</dt><dd id="execution-max-calls">Loading…</dd></div>
-              <div><dt>Decision rule</dt><dd>Exact coalition gate</dd></div>
-            </dl>
-            <button id="run-experiment" class="primary-action" type="button" disabled>Run authentic simulation</button>
-            <button class="build-back" type="button" data-build-next="coalition">← Back to coalition</button>
-            <p id="run-availability" class="availability-note">Waiting for the live simulator contract.</p>
-
-            <section id="live-run-status" class="live-run-status" hidden aria-live="polite">
-              <div class="live-status-heading"><strong id="live-status-label">Starting…</strong><code id="live-run-id"></code></div>
-              <div class="progress-track"><span id="live-progress-bar"></span></div>
-              <p id="live-progress-detail"></p>
-              <button id="open-live-run" type="button" class="secondary-action" hidden>Inspect completed run</button>
-            </section>
-          </aside>
+      <section class="saved-section" aria-labelledby="saved-title">
+        <div class="section-head-inline">
+          <h2 id="saved-title">Retained evidence &amp; live runs</h2>
+          <span class="meta-text" id="saved-count">3 exercises</span>
         </div>
-      </section>
-
-      <section id="compare-view" class="workspace-view" aria-labelledby="compare-title">
-        <header class="workspace-header">
-          <div>
-            <span class="eyebrow">Experiment comparison</span>
-            <h2 id="compare-title">How did coordination change across conditions?</h2>
-            <p>Select any trajectory to inspect its rounds, agents, external developments, and terminal decision gate.</p>
-          </div>
-          <div class="legend" aria-label="Decision legend">
-            <span class="legend-support">Support</span>
-            <span class="legend-conditional">Conditional</span>
-            <span class="legend-defer">Defer</span>
-            <span class="legend-oppose">Oppose</span>
-          </div>
-        </header>
-        <div id="comparison-summary" class="comparison-summary"></div>
-        <div id="trajectory-grid" class="trajectory-grid"></div>
-        <section id="environment-results" class="matrix-section">
-          <div class="section-title-row">
-            <div><span class="eyebrow">All retained evidence</span><h3>Run matrix</h3></div>
-            <small>Counts are exact structured participant outputs.</small>
-          </div>
-          <div class="table-scroll" role="region" aria-label="Experiment run matrix" tabindex="0">
-            <table>
-              <thead><tr><th>Run</th><th>Condition</th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>Gate</th><th>Environment</th></tr></thead>
-              <tbody id="run-matrix"></tbody>
-            </table>
-          </div>
-        </section>
-      </section>
-
-      <section id="mechanism-view" class="workspace-view" aria-labelledby="mechanism-title" hidden>
-        <div class="swarm-demo">
-          <header class="swarm-briefing">
-            <span class="swarm-label">From Minds to Coordination · autonomous influence probe</span>
-            <h2 id="swarm-title">Can independent influence sources change whether a group can act?</h2>
-            <p>Five autonomous AI participants must decide whether to deploy a public-health monitoring system. Three other AI agents observe only the public meeting record and independently decide whether—and how—to raise technical, government-oversight, or local-safety concerns.</p>
-            <div class="swarm-rules"><span><b>5</b> decision agents</span><span><b>3</b> influence agents</span><span><b>4</b> meetings</span><strong>Influence agents cannot vote or edit participants.</strong></div>
-          </header>
-          <section class="swarm-board" aria-label="Autonomous influence experiment">
-            <div class="mission-objective"><span>Mission</span><strong>Reach a reviewed deployment decision before the day-four deadline.</strong></div>
-            <nav id="probe-condition-select" class="environment-select" aria-label="Choose experiment condition"></nav>
-            <div id="probe-condition" class="probe-condition" aria-live="polite"></div>
-            <div class="swarm-actions"><button id="probe-next" class="primary-cta" type="button">Next condition →</button><button id="run-probe" class="secondary-cta" type="button">Run this condition again</button><a id="probe-raw-run" class="quiet-link" href="#">Open retained evidence</a></div>
-            <p id="probe-run-status" class="probe-run-status" hidden aria-live="polite"></p>
-          </section>
-          <section class="swarm-explainer"><article><span>1</span><div><strong>Sources observe</strong><p>They receive only public meeting snapshots.</p></div></article><i>→</i><article><span>2</span><div><strong>Sources choose</strong><p>They may speak, adapt a follow-up, or stay silent.</p></div></article><i>→</i><article><span>3</span><div><strong>Participants decide</strong><p>Only coalition members choose their own stance.</p></div></article></section>
-          <details class="probe-method"><summary>What this demonstrates</summary><p>This is a synthetic mechanism demonstration inspired by Waltzman’s account of influence moving from individual cognition into coordination. It tests whether heterogeneous, feedback-responsive signals can alter perceived risk and collective readiness without a central controller dictating participant decisions. It does not estimate human behavior.</p></details>
-        </div>
-      </section>
-
-      <section id="inspect-view" class="workspace-view" aria-labelledby="inspect-title" hidden>
-        <header class="workspace-header inspect-header">
-          <div>
-            <span class="eyebrow">Run inspector</span>
-            <h2 id="inspect-title">Inspect one retained trajectory</h2>
-          </div>
-          <label class="select-control">Run
-            <select id="run-select"></select>
-          </label>
-        </header>
-
-        <div id="run-identity" class="run-identity"></div>
-        <div class="round-selector" aria-label="Simulation round">
-          <span>Round</span>
-          <div id="round-buttons"></div>
-        </div>
-
-        <section class="round-overview" aria-labelledby="round-overview-title">
-          <div class="section-title-row">
-            <div><span class="eyebrow">Selected state</span><h3 id="round-overview-title">Round overview</h3></div>
-            <small id="round-state-note"></small>
-          </div>
-          <div id="decision-distribution" class="decision-distribution"></div>
-          <div id="round-counts" class="count-grid"></div>
-        </section>
-
-        <div class="inspect-grid">
-          <section class="environment-panel" aria-labelledby="environment-title">
-            <div class="section-title-row">
-              <div><span class="eyebrow">Exogenous inputs</span><h3 id="environment-title">Decision environment</h3></div>
-            </div>
-            <div id="environment-events"></div>
-          </section>
-          <section id="decision-gate-results" class="gate-panel" aria-labelledby="gate-title">
-            <div class="section-title-row">
-              <div><span class="eyebrow">Exact mechanism</span><h3 id="gate-title">Terminal decision gate</h3></div>
-            </div>
-            <div id="gate-result"></div>
-            <div id="gate-checks"></div>
-          </section>
-        </div>
-
-        <details id="raw-evidence-results" class="run-inputs-panel">
-          <summary>Inspect the exact initial agent and control configuration</summary>
-          <div id="run-inputs"></div>
-        </details>
-
-        <section id="participant-results" class="agent-workbench" aria-labelledby="agents-title">
-          <div class="section-title-row agent-title-row">
-            <div><span class="eyebrow">Endogenous decisions</span><h3 id="agents-title">Participant evidence</h3></div>
-            <div id="group-filters" class="group-filters" aria-label="Filter participants by delegation"></div>
-          </div>
-          <div class="agent-layout">
-            <div id="agent-list" class="agent-list" aria-label="Participants"></div>
-            <article id="agent-detail" class="agent-detail" aria-live="polite"></article>
-          </div>
-        </section>
-      </section>
-
-      <section id="method-view" class="workspace-view methodology" aria-labelledby="method-title" hidden>
-        <header class="methodology-hero">
-          <span class="case-label">System methodology · architecture and interpretation</span>
-          <h2 id="method-title">How the simulator represents a world, produces change, and retains evidence.</h2>
-          <p>The simulator is a hybrid causal environment. Language models may perceive, remember, interpret, and propose actions for active systems. They do not own canonical truth. Typed mechanisms decide how an attempted action interacts with the world, validated patches commit changes, and an append-only event record preserves what actually happened.</p>
-          <div class="methodology-principle"><strong>Core separation</strong><span>world truth → authorized observation → private interpretation → action attempt → transition authority → validated commit → new observation and evidence</span></div>
-          <div class="methodology-status"><strong>New general simulations</strong><span>Stock Concordia simultaneous engine + project-owned canonical world</span><strong>Historical workflow runs</strong><span>Project-owned ActiveRuntimeSession + CausalSession remain readable and executable during migration</span></div>
-          <div class="methodology-map" aria-label="Methodology structure"><article><b>A</b><strong>Scientific commitments</strong><span>Claims, nonclaims, and evidentiary scope</span></article><article><b>B</b><strong>Formal simulation model</strong><span>World, information, agency, action, and time</span></article><article><b>C</b><strong>Experimental inference</strong><span>Comparisons, replication, and interpretation</span></article><article><b>D</b><strong>Implementation profile</strong><span>What exists now, what is partial, and what is adopted</span></article></div>
-        </header>
-
-        <div class="methodology-layout">
-        <nav class="methodology-toc" aria-label="Methodology contents">
-          <div><strong>Technical paper</strong><span>Ontology, execution, and interpretation</span></div>
-          <a href="#method-purpose"><b>01</b> Purpose</a>
-          <a href="#method-ontology"><b>02</b> Ontological commitments</a>
-          <a href="#method-world"><b>03</b> Canonical records</a>
-          <a href="#method-relations"><b>04</b> Relations and arity</a>
-          <a href="#method-agency"><b>05</b> Agency and people</a>
-          <a href="#method-information"><b>06</b> Information</a>
-          <a href="#method-affordances"><b>07</b> Capability and action</a>
-          <a href="#method-transitions"><b>08</b> Transitions</a>
-          <a href="#method-time"><b>09</b> Time and evidence</a>
-          <a href="#method-systems"><b>10</b> Sociotechnical systems</a>
-          <a href="#method-authoring"><b>11</b> Authoring</a>
-          <a href="#method-analysis"><b>12</b> Waltzman analysis</a>
-          <a href="#method-inference"><b>13</b> Experimental inference</a>
-          <a href="#method-architecture"><b>14</b> Architecture status</a>
-          <a href="#method-limits"><b>15</b> Limits and sources</a>
-        </nav>
-
-        <article class="methodology-paper">
-          <section id="method-purpose">
-            <span class="methodology-number">01</span><div><div class="methodology-section-heading"><span>Purpose</span><span class="method-status implemented">Current product</span></div><h3>A causal simulation workbench with bounded execution coverage</h3><p>The workbench is intended for exploratory wargaming and mechanism discovery. An analyst describes a bounded sociotechnical situation, reviews the compiled configuration, runs autonomous and non-autonomous systems in a shared world, and inspects how local interactions accumulate into system-level outcomes. The long-term target is a general-purpose simulator; the deployed product executes only behavior covered by its reviewed templates and registered mechanisms.</p><p>A run supports a conditional claim about an implemented model: <em>under these assumptions, components, information paths, and transition rules, this trajectory occurred.</em> It does not predict how real people or institutions will behave, estimate an intervention effect, or validate a social theory by itself.</p><div class="method-callout"><strong>The unit of retained evidence is one execution</strong><p>That is an audit boundary, not automatically a statistically independent experimental unit. Model outputs, actions, state revisions, and analyses belong to one simulated trajectory. Six model calls are six audit records—not six independent observations about the world.</p></div></div>
-          </section>
-
-          <section id="method-ontology">
-            <span class="methodology-number">02</span><div><div class="methodology-section-heading"><span>Ontology</span><span class="method-status implemented">Implemented baseline</span></div><h3>The ontology is a set of separations—not a list of agent types</h3><p>The simulator does not begin by declaring everything an agent. It separates what exists, what can act, what can be attempted, what is permitted, what succeeds, what information is represented, and what an analyst later infers. This prevents narrative convenience from silently becoming world truth.</p>
-              <figure class="method-diagram ontology-diagram" aria-labelledby="ontology-diagram-title">
-                <figcaption><strong id="ontology-diagram-title">Four layers with different authority</strong><span>Arrows describe binding or transformation. They do not imply that every record is autonomous.</span></figcaption>
-                <div class="ontology-layer world-layer"><div class="diagram-layer-title"><span>Canonical world</span><small>What exists and what state is authoritative</small></div><div class="diagram-node-row"><span class="diagram-node entity">Entity</span><span class="diagram-node place">Place + placement</span><span class="diagram-node interface">Port + connection</span><span class="diagram-node information">Carrier + representation</span><span class="diagram-node mechanism">Mechanism</span></div></div>
-                <div class="diagram-down-arrow"><span>selected entities receive a separate implementation binding</span></div>
-                <div class="ontology-layer agency-layer"><div class="diagram-layer-title"><span>Agency</span><small>Who may perceive and propose action</small></div><div class="diagram-node-row"><span class="diagram-node active">ActiveSystemSpec</span><span class="diagram-node memory">Private state + memory</span><span class="diagram-node intent">ActionIntent</span></div></div>
-                <div class="diagram-down-arrow"><span>attempts are adjudicated, validated, and committed</span></div>
-                <div class="ontology-layer history-layer"><div class="diagram-layer-title"><span>Transition history</span><small>What actually happened</small></div><div class="diagram-node-row"><span class="diagram-node event">ActionAttempt</span><span class="diagram-node event">MechanismOutcome</span><span class="diagram-node patch">StatePatch</span><span class="diagram-node event">CausalEvent</span></div></div>
-                <div class="diagram-down-arrow"><span>read-only projections consume retained state and history</span></div>
-                <div class="ontology-layer analysis-layer"><div class="diagram-layer-title"><span>Analysis</span><small>What a viewer or theory module infers</small></div><div class="diagram-node-row"><span class="diagram-node projection">Graph projection</span><span class="diagram-node projection">AnalyticalBoundary</span><span class="diagram-node projection">Theory readout</span></div></div>
-              </figure>
-              <div class="method-commitment-grid">
-                <article><strong>One canonical world</strong><p>Prompts, narration, graphs, and analyses are projections. They cannot independently mutate truth.</p></article>
-                <article><strong>Existence ≠ agency</strong><p>A car, document, court, company, or person can exist without receiving an autonomous process.</p></article>
-                <article><strong>Attempt ≠ permission ≠ success</strong><p>An available action path does not prove authorization, feasibility, or outcome.</p></article>
-                <article><strong>Delivery ≠ truth ≠ belief</strong><p>Information can reach someone without being true, noticed, trusted, or acted upon.</p></article>
-                <article><strong>Mechanisms own change</strong><p>Declared transition authorities propose bounded patches; validation owns canonical commit.</p></article>
-                <article><strong>Analysis does not execute</strong><p>Trust, readiness, institutions, and coalitions are not hidden global variables that manufacture behavior.</p></article>
-              </div>
-            </div>
-          </section>
-
-          <section id="method-world">
-            <span class="methodology-number">03</span><div><div class="methodology-section-heading"><span>Canonical records</span><span class="method-status implemented">Implemented baseline</span></div><h3>One typed world—not one narrative per agent</h3><p>The current runtime stores one strict <code>CausalState</code>. The record collections below are the actual canonical ontology. The graph is a later projection of them; it is not the primary data model.</p>
-              <div class="ontology-table-wrap"><table class="ontology-table"><thead><tr><th>Record</th><th>What it represents</th><th>What it does not imply</th></tr></thead><tbody>
-                <tr><td><code>FactState</code></td><td>An addressable value with public, analyst, or mechanism visibility.</td><td>That every actor can observe it.</td></tr>
-                <tr><td><code>EntityState</code></td><td>A persistent referent with open-ended semantic kind and state.</td><td>Cognition, action, personhood, or organizational unity.</td></tr>
-                <tr><td><code>ContainerState</code></td><td>A typed broadcast-routing locus and membership surface.</td><td>Spatial location or a collective mind.</td></tr>
-                <tr><td><code>PlaceState</code></td><td>A locus in an acyclic containment hierarchy.</td><td>Visibility, reachability, or permission.</td></tr>
-                <tr><td><code>PlacementState</code></td><td>An entity's current immediate place.</td><td>That it can move itself.</td></tr>
-                <tr><td><code>SpatialLinkState</code></td><td>Undirected topological adjacency with a physical substrate.</td><td>Traversability or an information route.</td></tr>
-                <tr><td><code>PortState</code></td><td>A typed input or output interface owned by an entity or mechanism.</td><td>Authorization, capability, or successful use.</td></tr>
-                <tr><td><code>ConnectionState</code></td><td>A directed, effect-type-compatible route between ports.</td><td>That an effect actually traveled.</td></tr>
-                <tr><td><code>MechanismSpec</code></td><td>A declared transition authority with bounded reads, writes, outputs, and observations.</td><td>That its conditions passed or that it executed.</td></tr>
-                <tr><td><code>CarrierState</code></td><td>A stateful information-holding surface with owner, medium, locator, and revision.</td><td>That its current content is true.</td></tr>
-                <tr><td><code>RepresentationToken</code></td><td>Encoded content at one carrier revision with provenance and parent lineage.</td><td>That a recipient noticed or believed it.</td></tr>
-                <tr><td><code>ObservationRecord</code></td><td>An apparent content/source surface delivered to one entity through one interface.</td><td>Attention, interpretation, memory, or agreement.</td></tr>
-                <tr><td><code>AnalyticalBoundary</code></td><td>A reversible, nonexecuting grouping used for a selected analytical scale.</td><td>An additional organization-agent or causal source.</td></tr>
-              </tbody></table></div>
-              <p>A car illustrates the distinction. It may be an entity with state, placement, and mechanisms through which a person can operate or move it. It gets its own active-system binding only when autonomous onboard behavior matters to the modeled question.</p>
-            </div>
-          </section>
-
-          <section id="method-relations">
-            <span class="methodology-number">04</span><div><div class="methodology-section-heading"><span>Relations</span><span class="method-status implemented">Mixed implementation</span></div><h3>Configured structure, spatial topology, and causal history use different relation vocabularies</h3><p>The ontology is not fundamentally a generic property graph. Several typed vocabularies are projected into graph form for inspection.</p>
-              <div class="relation-grid">
-                <article><span class="relation-glyph directed">→</span><div><strong>Directed routes</strong><p>Ports connect output to input. Ownership, containment, placement, carrier content, provenance lineage, and observation targets also have declared direction.</p></div></article>
-                <article><span class="relation-glyph undirected">—</span><div><strong>Undirected spatial links</strong><p>Adjacency joins two places without inventing a preferred direction. It still does not establish traversability.</p></div></article>
-                <article><span class="relation-glyph causal">↠</span><div><strong>Execution-parent links</strong><p>One retained event explicitly names earlier events as execution parents. This records declared execution ancestry, not counterfactual causation.</p></div></article>
-                <article><span class="relation-glyph nary">◇</span><div><strong>N-ary mechanism semantics</strong><p>A mechanism may read several facts, representations, placements, or links and jointly write several outcomes. A mechanism node reifies that multi-party rule.</p></div></article>
-              </div>
-              <div class="method-callout warning"><strong>How to read a visual arrow</strong><p>In a configured view, an arrow is a possible typed relationship. In a trajectory view, an execution-parent arrow means the later event declared the earlier event as part of its retained ancestry. A separate analysis would be required to make a counterfactual causal claim.</p></div>
-            </div>
-          </section>
-
-          <section id="method-agency">
-            <span class="methodology-number">05</span><div><div class="methodology-section-heading"><span>Agency and people</span><span class="method-status implemented">Implemented baseline</span></div><h3>Agency is an implementation binding layered onto a persistent entity</h3><p><code>ActiveSystemSpec</code> binds a scheduled process to an entity. It declares which observation ports the process may perceive, which output ports it may use, its initial private state, optional next activation, interface-withdrawal conditions, and limits on observations, actions, state size, and model spend.</p>
-              <figure class="method-diagram person-diagram" aria-labelledby="person-diagram-title"><figcaption><strong id="person-diagram-title">Current person-processing loop</strong><span>Natural-language character and memory remain distinct from canonical deliveries and world mechanics.</span></figcaption><div class="person-loop"><div><span>Authored person</span><strong>position · disposition · memories</strong><small>values · goals · beliefs · tendencies · social perceptions · current state · described capabilities · limitations</small></div><i>+</i><div><span>Authorized input</span><strong>new observations</strong><small>available output interfaces · bounded world context · time · execution limits</small></div><i>→</i><div><span>LLM policy</span><strong>orient and propose</strong><small>private memory update · semantic action intent · stated rationale</small></div><i>→</i><div><span>World authority</span><strong>adjudicate outcome</strong><small>the person cannot directly commit canonical state</small></div></div></figure>
-              <p>Position expectations, reporting relationships, and authorizations are institutional “oughts.” They are not the person's own values, proof of physical possibility, or commands to choose a result. Relationships, loyalties, distrust, and interpretations may remain natural-language memories rather than privileged numeric trust variables.</p>
-              <div class="method-callout warning"><strong>Current fidelity limit</strong><p>The generic person policy still performs perception, interpretation, remembering, and action selection largely within one model activation. A separately inspectable attention and assimilation stage is not yet implemented.</p></div>
-            </div>
-          </section>
-
-          <section id="method-information">
-            <span class="methodology-number">06</span><div><div class="methodology-section-heading"><span>Information</span><span class="method-status implemented">Strong baseline</span></div><h3>Information has a carrier, representation, provenance, route, and recipient-specific observation</h3><p>The simulator keeps world truth separate from what any actor knows. Copying information creates a new representation with declared parent lineage; it does not teleport one abstract message between minds.</p>
-              <figure class="method-diagram information-diagram" aria-labelledby="information-diagram-title"><figcaption><strong id="information-diagram-title">Information lineage and cognition boundary</strong><span>Only the left side is canonical delivery evidence. Interpretation remains private actor state.</span></figcaption><div class="information-chain"><div><span>Actual source</span><small>protected provenance</small></div><i>→</i><div><span>Carrier</span><small>medium + revision</small></div><i>→</i><div><span>Representation</span><small>content + encoding + parent lineage</small></div><i>→</i><div><span>Routed delivery</span><small>port + connection + mechanism</small></div><i>→</i><div><span>Observation</span><small>apparent content + apparent source</small></div><b>cognition boundary</b><div><span>Interpretation</span><small>attention · inference · memory · belief</small></div></div></figure>
-              <p>A configured connection is only a directed possibility. A retained <code>effect_routed</code> → <code>state_committed</code> → <code>observation_delivered</code> chain is evidence that a representation reached an actor. It is not evidence that the content was true or persuasive.</p><p>An adjudicator may inspect hidden state when its authority permits it. Actor-visible text must still be projected from committed actor-authorized observations—not copied from the adjudicator's explanation. The implementation can guarantee access-control separation more readily than it can prevent an actor from making a plausible inference from permitted evidence.</p></div>
-          </section>
-
-          <section id="method-affordances">
-            <span class="methodology-number">07</span><div><div class="methodology-section-heading"><span>Capability and action</span><span class="method-status designed">Partly generalized</span></div><h3>Capability, competency, affordance, authorization, attempt, and outcome remain separate</h3><div class="concept-sequence"><article><span>1</span><strong>Capability</strong><p>An actor-side ability, such as communication, locomotion, physical manipulation, or computer use.</p></article><article><span>2</span><strong>Competency</strong><p>How well the actor can exercise that capability in the relevant activity.</p></article><article><span>3</span><strong>Affordance</strong><p>An action made possible by actor capability, object properties, and current environmental conditions.</p></article><article><span>4</span><strong>Authorization</strong><p>Whether the attempted action is permitted under the relevant policy or authority.</p></article><article><span>5</span><strong>Attempt</strong><p>The open semantic intent actually proposed through an available output interface.</p></article><article><span>6</span><strong>Outcome</strong><p>What the declared transition authority and world conditions cause to happen.</p></article></div><p>The intended general seam does not require a pre-authored verb such as <code>crop_screenshot_and_email_bob</code>. An actor may propose an open semantic intent. A suitable exact, stochastic, LLM, external, scripted, or replay authority interprets it within a declared patch grammar and read/write scope.</p><p>The current runtime preserves several of these distinctions through ports, mechanism authority, and validation, but a general capability–affordance resolver is not yet a complete production subsystem.</p></div>
-          </section>
-
-          <section id="method-transitions">
-            <span class="methodology-number">08</span><div><div class="methodology-section-heading"><span>Transitions</span><span class="method-status implemented">Exact path implemented</span></div><h3>No actor or narrator directly edits canonical truth</h3><p>An active system emits an <code>ActionIntent</code>. The current runtime materializes an <code>ActionAttempt</code>, emits and routes an <code>EffectEnvelope</code>, invokes a registered mechanism, validates the proposed change, and commits a <code>StatePatch</code> or a visible rejection.</p>
-              <figure class="method-diagram transition-diagram" aria-labelledby="transition-diagram-title"><figcaption><strong id="transition-diagram-title">Standard transition contract</strong><span>The adopted architecture generalizes mechanism implementation without weakening the commit boundary.</span></figcaption><div class="transition-track"><div><small>Actor authority</small><strong>Semantic intent</strong></div><i>→</i><div><small>Runtime evidence</small><strong>Attempt + effect</strong></div><i>→</i><div class="authority-box"><small>Declared authority</small><strong>Patch proposal</strong><span>exact · stochastic · LLM · external · script · replay</span></div><i>→</i><div><small>Protected kernel</small><strong>Validate</strong><span>identity · scope · topology · information · declared invariants</span></div><i>→</i><div><small>Canonical world</small><strong>Commit or reject</strong></div><i>→</i><div><small>Projection</small><strong>Observation + evidence</strong></div></div></figure>
-              <p>Every transition authority declares what it may read and write, its assumptions and fidelity, provenance, and invalid questions. An LLM game master is a legitimate coarse-grained authority, not merely a fallback. It is not an omnipotent state editor: it proposes a structured patch that passes through the same generic and subsystem-declared validation boundary.</p><div class="method-callout"><strong>LLM authority evidence contract</strong><p>Retain the implementation identity, provider and model, complete authorized input, material decoding configuration, structured output, stated assumptions, read/write scope, validation result, and whether exact regeneration is expected, unavailable, or externally controlled. This creates an auditable non-exact transition policy; it does not imply a stable probability distribution when an opaque provider may drift.</p></div><div class="methodology-contracts"><code>ActionIntent</code><code>ActionAttempt</code><code>EffectEnvelope</code><code>MechanismOutcome</code><code>InvariantResult</code><code>StatePatch</code><code>CausalEvent</code></div></div>
-          </section>
-
-          <section id="method-time">
-            <span class="methodology-number">09</span><div><div class="methodology-section-heading"><span>Time and evidence</span><span class="method-status implemented">Current runtime</span></div><h3>Configured possibility and realized history are retained separately</h3><p>New general-world runs use stock Concordia for same-moment actor activation and checkpoint invocation, with a project-owned canonical-world component validating and committing typed transactions. Historical workflow profiles still use <code>ActiveRuntimeSession</code> and <code>CausalSession</code> during migration; they remain compatibility paths, not a hidden scheduler inside the new general runner.</p><p>Each event retains logical time, state revision, declared execution parents, action/effect/mechanism/observation identifiers, variance source, invariant results, and any committed patch. Checkpoints preserve canonical state and private active-system state so a run can be resumed or forked. Replay reconstructs from retained state and event evidence; it does not regenerate a model trajectory.</p><div class="method-commitment-grid evidence-properties"><article><strong>Auditability</strong><p>The retained inputs, outputs, attempts, commits, and analyses can be inspected.</p></article><article><strong>Replayability</strong><p>A retained execution can be reconstructed from its committed state and evidence.</p></article><article><strong>Reproducibility</strong><p>A new execution under a declared specification produces statistically comparable results. This is not established merely by replay.</p></article></div><div class="evidence-stack"><div><span>Configuration</span><strong>What could happen</strong><small>state · topology · ports · routes · mechanisms · schedules</small></div><div><span>Attempt record</span><strong>What was tried</strong><small>actor · intent · interface · input revision</small></div><div><span>Transition record</span><strong>What happened</strong><small>authority · outcome · invariants · patch · new revision</small></div><div><span>Model-call receipt</span><strong>What the model received and returned</strong><small>bounded context · model/config identity · structured output · stated rationale</small></div><div><span>Analysis record</span><strong>What was inferred later</strong><small>method · evidence IDs · uncertainty · limitations</small></div></div><p>Same-moment participants currently receive inputs derived from one frozen pre-moment checkpoint and may generate proposals concurrently, but accepted proposals are committed in canonical order. General joint conflict resolution and atomic multi-proposal commit are not established. Scenarios whose result depends on simultaneous contention require an explicit allocation mechanism or must remain unsupported until the runtime can perform snapshot → independent proposals → conflict resolution → atomic commit.</p></div>
-          </section>
-
-          <section id="method-systems">
-            <span class="methodology-number">10</span><div><div class="methodology-section-heading"><span>Sociotechnical systems</span><span class="method-status designed">Resolution-dependent</span></div><h3>Organizations and institutions are representations of organized dependencies—not privileged atoms</h3><p>At high resolution, an organization can be represented as a sociotechnical network of people, artifacts, software, resources, routines, communication routes, authority claims, sanctions, and technical mechanisms. An <code>AnalyticalBoundary</code> can group these records for inspection without becoming another executor.</p><p>At coarse resolution, the same subsystem may be represented by one declared active surrogate when its internal machinery is irrelevant to the research question. Organizationhood itself grants no agency. A coarse surrogate may not independently produce the same causal behavior as a simultaneously active detailed representation unless a coupling contract divides responsibility.</p>
-              <figure class="method-diagram resolution-diagram" aria-labelledby="resolution-diagram-title"><figcaption><strong id="resolution-diagram-title">Two valid resolutions—one active causal responsibility</strong><span>Representation depth is selected by the analytical question.</span></figcaption><div class="resolution-choices"><div><span>Detailed representation</span><div class="mini-network"><b>people</b><b>records</b><b>software</b><b>resources</b><b>routines</b><b>sanctions</b></div><small>Supports questions about internal pathways and emergent organization.</small></div><i>or</i><div><span>Coarse surrogate</span><div class="surrogate-node">Foreign ministry<br><small>declared active system</small></div><small>Supports external-behavior questions while declaring omitted internals.</small></div></div><strong class="resolution-rule">Do not let both representations independently own the same causal function.</strong></figure>
-              <p>Institutions may then be inferred from stable patterns: which records count as authoritative, who can block resource movement, which commitments are enforced, which routes become obligatory, and which intermediaries become relied upon. The current runtime supports authored flat analytical boundaries; dynamic, overlapping, contested, or inferred institutions remain future work.</p></div>
-          </section>
-
-          <section id="method-authoring">
-            <span class="methodology-number">11</span><div><div class="methodology-section-heading"><span>Authoring</span><span class="method-status partial">Bounded today</span></div><h3>Natural language proposes semantic configuration; reviewed machinery remains the executable authority</h3><p>The analyst describes a world in ordinary language. The authoring model returns a typed, editable V2 bundle whose scenario, run controls, and optional analyses have separate identities and authority. New general-world runs receive only scenario and run contracts; analytical lenses can be attached afterward. Scenario labels such as “election,” “outbreak,” or “port crisis” are analyst descriptions—not fundamental ontology types.</p><div class="authoring-track"><div><span>Analyst prose</span><small>desired world and operation</small></div><i>→</i><div><span>Typed proposal</span><small>scenario · run · optional analyses</small></div><i>→</i><div><span>Coverage + validation</span><small>declared execution classification</small></div><i>→</i><div><span>Registered components</span><small>exact and coarse authority bindings</small></div><i>→</i><div><span>Composition receipt</span><small>what the runtime actually used</small></div></div><p>The V2 general-world contract can compose people, world records, active systems, spatial links, information representations, resources, relationships, schedules, and reviewed exact or coarse transition requests without generating Python. Historical template-bound authoring families remain for earlier workflows. Open prose still cannot create arbitrary executable semantics: behavior needs a registered exact authority, a declared coarse LLM authority, or a visible descriptive/unsupported classification.</p><div class="method-callout"><strong>Compiler-valid is not the same as causally closed</strong><p>The current compiler checks schema, references, graph connectivity, declared coverage, and executability. It does not yet prove that every named resource or prerequisite is consumed or enforced by a transition. The retained relief-port draft, for example, has an exact cargo transport contract that binds cargo and route but does not itself consume truck, fuel, or berth capacity or require customs and labor clearance. Those dependencies are currently coarse unless separately bound.</p></div><div class="coverage-key"><article><span class="coverage explicit">Explicit</span><strong>Registered mechanism</strong><p>Typed and implemented by a trusted component.</p></article><article><span class="coverage coarse">Coarse</span><strong>LLM-adjudicated</strong><p>Open semantic behavior within declared authority and invariants.</p></article><article><span class="coverage inert">Context</span><strong>Descriptive only</strong><p>Meaningful to actors but unable to change state by itself.</p></article><article><span class="coverage unsupported">Unsupported</span><strong>Cannot execute</strong><p>Compilation should refuse or expose the gap—not silently invent mechanics.</p></article></div></div>
-          </section>
-
-          <section id="method-analysis">
-            <span class="methodology-number">12</span><div><div class="methodology-section-heading"><span>Waltzman theory layer</span><span class="method-status partial">Derived analysis</span></div><h3>Coordination and influence are interpretations of trajectories—not hidden causes</h3><p>Waltzman's <em>From Minds to Coordination</em> motivates attention to how local interactions reshape perceived risks, reliance, dependencies, and collective coordination readiness. Heterogeneous adaptive pressure is especially important in the paper's threat framing, but the substrate can also represent homogeneous broadcasts, segmented campaigns, ordinary disruption, legitimate disagreement, and defensive response.</p><p>The irreducible world does not contain magic global variables named “institution,” “fragmented trust,” or “blocked coordination.” A Waltzman analysis should derive directional findings from lower-level evidence: which sources and procedures actors rely on, which risks they name, which prerequisites appear, where dependencies conflict, how positions change, and whether locally reasonable actions remain jointly compatible.</p><div class="method-callout"><strong>Derived constructs are legitimate when operationalized</strong><p>An analyst may calculate institutional reliability, trust structure, risk, or readiness from declared evidence. A derived construct cannot secretly cause behavior. It affects execution only when explicitly promoted into the executable model with defined inputs, update rules, visibility, and transition authority.</p></div><div class="analysis-flow"><div><strong>Retained evidence</strong><span>deliveries · observations · actions · requests · state revisions · outcomes</span></div><i>→</i><div><strong>Declared method</strong><span>exact calculation · coded interpretation · comparison</span></div><i>→</i><div><strong>Finding</strong><span>direction · evidence IDs · uncertainty · limitation</span></div></div><p>The current V2 Waltzman lens derives evidence-linked trajectories for information exposure, source-reliance proxies, expressed concern domains, shared action dependencies, and coordination-readiness signals. It uses deterministic calculations over retained typed records; it neither calls another model nor changes the simulation. These are transparent operationalizations, not calibrated measures of real trust, risk, or readiness. A single execution can demonstrate that a mechanism is possible inside the implemented world. Detecting an invariant requires comparable trajectories and aligned directional change across heterogeneous interactions; it cannot be established by labeling one cross-sectional snapshot.</p></div>
-          </section>
-
-          <section id="method-inference">
-            <span class="methodology-number">13</span><div><div class="methodology-section-heading"><span>Experimental inference</span><span class="method-status designed">Required analytical contract</span></div><h3>A simulator becomes an experimental instrument only through a declared comparison</h3><p>Before interpreting repeated executions, the analyst must state the question, factors varied, factors held constant, outcome measures, comparison rule, and what would count as an independent replicate. A run, a checkpoint fork, a model call, and an agent decision are different evidentiary units.</p><div class="inference-grid"><article><strong>Execution record</strong><p>One retained trajectory and its complete audit evidence.</p></article><article><strong>Checkpoint fork</strong><p>A continuation sharing its prefix with other arms; useful for paired comparison but not an independent history.</p></article><article><strong>Independent replicate</strong><p>A separately sampled execution under the declared replication design. Shared model, prompt, world, or checkpoint dependencies must remain explicit.</p></article><article><strong>Comparison</strong><p>The specified contrast that licenses the reported inference, including uncertainty and known non-comparability.</p></article></div><p>Mechanism demonstrations ask whether a process can occur under implemented assumptions. Comparative experiments ask whether outcomes differ across controlled conditions. Robustness studies ask whether a finding persists across plausible specifications, seeds, models, or world assumptions. None of those licenses a claim about people or institutions without separate empirical grounding.</p></div>
-          </section>
-
-          <section id="method-architecture">
-            <span class="methodology-number">14</span><div><div class="methodology-section-heading"><span>Architecture status</span><span class="method-status implemented">Implemented vertical</span></div><h3>New general simulations run on Concordia; historical workflows remain on the prior runtime during migration</h3><p>The natural-language general-world path now compiles semantic proposals into a canonical world hosted by stock Concordia. Concordia owns simultaneous actor activation and checkpoint invocation; project components own authorized context, typed transaction validation, atomic world commits, and evidence. Historical scenario workflows remain readable and executable on the earlier runtime until they are deliberately migrated.</p>
-              <figure class="method-diagram architecture-diagram" aria-labelledby="architecture-diagram-title"><figcaption><strong id="architecture-diagram-title">Current split by execution profile</strong><span>The general path does not invoke the old runtime as a hidden scheduler.</span></figcaption><div class="architecture-columns"><div class="architecture-column current"><header><span>Historical profiles</span><strong>Project-owned runtime</strong></header><ol><li><code>ActiveRuntimeSession</code><small>legacy activation and scheduling</small></li><li><code>CausalSession</code><small>legacy mechanisms, validation, and event log</small></li><li>Existing retained-run compatibility</li></ol></div><div class="architecture-column adopted"><header><span>General-world profile</span><strong>Concordia outer lifecycle</strong></header><ol><li>Stock simultaneous engine<small>same-moment actor activation and checkpoint invocation</small></li><li>Canonical-world component<small>authorized views, typed patches, invariants, atomic commit</small></li><li>Registered exact and LLM authorities<small>compiler-owned execution coverage</small></li><li>Generic evidence, replay, and analysis projection</li></ol></div></div><div class="architecture-negative"><strong>Enforced negative contract</strong><span>The general-simulation package cannot import or execute <code>ActiveRuntimeSession</code> or <code>CausalSession</code>.</span></div></figure>
-              <div class="status-legend"><span class="method-status implemented">Implemented</span><p>Present in product code or deployed behavior.</p><span class="method-status adopted">Adopted</span><p>Current architectural decision.</p><span class="method-status designed">Designed</span><p>Specified but not production-integrated.</p><span class="method-status partial">Partial</span><p>Useful bounded path exists; generality is not established.</p></div>
-            </div>
-          </section>
-
-          <section id="method-limits">
-            <span class="methodology-number">15</span><div><div class="methodology-section-heading"><span>Limits and sources</span><span class="method-status unknown">Explicit boundary</span></div><h3>What the current system does not establish</h3><div class="limitations-grid"><article><strong>Human fidelity</strong><p>LLM behavior is synthetic and shares dependence on the selected base model. The current person model is inspectable, not empirically calibrated.</p></article><article><strong>Predictive validity</strong><p>The target is mechanism plausibility and diagnostic usefulness. Real-world forecasts and probabilities are not claimed.</p></article><article><strong>General authoring</strong><p>Natural-language authoring cannot yet compile arbitrary valid combinations of world primitives without a reviewed implementation seam.</p></article><article><strong>General world dynamics</strong><p>Dynamic topology, broad resource physics, general concurrent action, and cross-domain transition catalogues remain incomplete.</p></article><article><strong>Institutional emergence</strong><p>Flat analytical boundaries exist; dynamic, overlapping, contested, or inferred institutions are not a general runtime capability.</p></article><article><strong>Validated theory measures</strong><p>Waltzman-inspired findings retain evidence and limitations but are not calibrated measures of real trust, risk, or readiness.</p></article></div>
-              <details class="method-source-ledger" open><summary>Canonical source and code ledger</summary><div class="source-ledger"><div><code>docs/GOAL.md</code><span>Current product mission, acceptance, and nonclaims.</span></div><div><code>docs/adr/013-generalized-simulator-foundation.md</code><span>Accepted Concordia ownership boundary.</span></div><div><code>docs/research/027-concordia-architecture-revisit.md</code><span>Current-source inspection, bridge/port evidence, and uncertainty register.</span></div><div><code>docs/research/general-purpose-simulator-ontology-and-machinery.md</code><span>Detailed pre-migration ontology, machinery, and gap dossier.</span></div><div><code>docs/research/028-general-simulator-external-review-packet.md</code><span>Current authority-aware architecture synthesis.</span></div><div><code>src/cybernetic_influence/causal_core/models.py</code><span>Canonical state, transition, event, and checkpoint contracts.</span></div><div><code>src/cybernetic_influence/active_runtime/models.py</code><span>Active-system, input, intent, proposal, budget, and trace contracts.</span></div><div><code>src/cybernetic_influence/causal_core/projection.py</code><span>Canonical graph node, edge, spatial, and occurrence projections.</span></div><div><code>src/cybernetic_influence/authoring/</code><span>Current typed proposal, compiler, registry, and template-bound paths.</span></div><div><code>src/cybernetic_influence/analysis/</code><span>Evidence bundles, Waltzman-informed measurement, comparison, and other derived analyses.</span></div></div></details>
-              <p class="method-paper-note">This public paper is a current synthesis, not a replacement authority. When it conflicts with current source or an accepted ADR, the source contract and ADR govern.</p>
-            </div>
-          </section>
-
-          <details class="methodology-appendix">
-            <summary>Current outbreak demonstration appendix</summary>
-            <p>This appendix preserves the exact configuration and provenance of the curated outbreak demonstration. It is one scenario built on the machinery above, not the definition of the product.</p>
-            <div class="method-grid">
-              <section><span class="phase-number">A1</span><h3>Initial executable plan</h3><ul id="initial-plan"></ul></section>
-              <section><span class="phase-number">A2</span><h3>Participant cognition</h3><p>Each LLM-modeled person receives reviewed personal character, position context, memory, and only the information delivered to them, then independently returns a decision, risk, request, and rationale.</p></section>
-              <section><span class="phase-number">A3</span><h3>Exercise control</h3><p>External sources and defensive controllers may introduce authorized developments. They cannot write, select, or override participant stances.</p></section>
-              <section><span class="phase-number">A4</span><h3>Decision gate</h3><p>The retained gate applies fixed numeric thresholds to the participant positions after the final round.</p></section>
-            </div>
-            <section class="limitations-panel"><h3>Dataset limitations</h3><ul id="limitations"></ul></section>
-            <section class="provenance-panel">
-              <div><span>Dataset</span><code id="provenance-dataset"></code></div><div><span id="provenance-source-label">Source digest</span><code id="provenance-digest"></code></div><div><span>Latest retained evidence</span><time id="provenance-time"></time></div><div><span>Execution</span><strong>Authentic retained LLM runs</strong></div>
-            </section>
-          </details>
-        </article>
-        </div>
+        <div id="saved-list" class="saved-list"></div>
       </section>
     </section>
+
+    <!-- =====================================================================
+         PAGE 2: SETUP
+         ===================================================================== -->
+    <section id="view-setup" class="view" hidden aria-labelledby="setup-title">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow" id="setup-kicker">Step 2 · Editable Scenario Brief</p>
+          <h1 id="setup-title">Cross-Border Outbreak Compact</h1>
+          <p class="lead" id="setup-summary"></p>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="start" data-tip="Return to Start to pick another scenario or write a new prompt.">← Back to Start</button>
+          <button type="button" id="setup-run-top" class="btn btn-primary" data-action="run-from-setup" data-tip="Open the retained run or execute this compiled scenario live.">Open exercise →</button>
+        </div>
+      </div>
+
+      <div id="setup-revision-log" class="revision-strip" hidden></div>
+
+      <div class="setup-grid">
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">1</span>
+            <div>
+              <h2 id="setup-card1-title">The Decision &amp; Schedule</h2>
+              <p id="setup-card1-sub">Decision structure, timing, and pass/fail gates</p>
+            </div>
+          </header>
+          <div id="setup-decision-body" class="brief-body"></div>
+        </article>
+
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">2</span>
+            <div>
+              <h2 id="setup-card2-title">Actors &amp; Local Context</h2>
+              <p id="setup-card2-sub">Independent roles, mandates, and private memories</p>
+            </div>
+          </header>
+          <div id="setup-actors-body" class="brief-body"></div>
+        </article>
+
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">3</span>
+            <div>
+              <h2 id="setup-card3-title">World Records &amp; Channels</h2>
+              <p id="setup-card3-sub">Typed state registers, withheld hidden state, and bounded signals</p>
+            </div>
+          </header>
+          <div id="setup-pressures-body" class="brief-body"></div>
+        </article>
+
+        <article class="brief-card">
+          <header class="brief-card-head">
+            <span class="brief-num">4</span>
+            <div>
+              <h2 id="setup-card4-title">Enforced Invariants &amp; Assumptions</h2>
+              <p id="setup-card4-sub">Structural constraints and explicit modeling boundaries</p>
+            </div>
+          </header>
+          <div id="setup-assumptions-body" class="brief-body"></div>
+        </article>
+      </div>
+
+      <form id="setup-edit-form" class="edit-bar" novalidate>
+        <div class="edit-bar-head">
+          <label for="setup-edit-input"><strong>Revise this scenario in plain English before running</strong></label>
+          <div class="quick-chips" id="setup-quick-chips" aria-label="Example setup edits"></div>
+        </div>
+        <div class="edit-bar-row">
+          <input
+            id="setup-edit-input"
+            type="text"
+            placeholder="e.g., Pre-release a declassified tear-line attribution memo before Moment 1 and pre-authorize conditional overflight..."
+          >
+          <button type="submit" id="setup-apply-edit-btn" class="btn btn-secondary" data-tip="Compiles your plain-English revision into the next typed draft revision.">Apply edit</button>
+          <button type="button" id="setup-run-bottom" class="btn btn-primary" data-action="run-from-setup" data-tip="Approve and execute this scenario live (or open the retained outbreak run).">Open exercise →</button>
+        </div>
+      </form>
+
+      <details class="raw-drawer">
+        <summary data-tip="Expand to inspect the underlying compiled JSON specification.">Inspect compiled scenario spec (JSON)</summary>
+        <pre id="setup-raw-json"></pre>
+      </details>
+    </section>
+
+    <!-- =====================================================================
+         PAGE 3: EXERCISE (LAYER 1 STORY -> LAYER 2 ABLATED 2-VIEW THEATER -> LAYER 3 DRAWER)
+         ===================================================================== -->
+    <section id="view-exercise" class="view" hidden aria-labelledby="exercise-title">
+      <div class="page-header compact-header">
+        <div>
+          <div class="provenance-row" id="exercise-provenance"></div>
+          <h1 id="exercise-title">Cross-Border Outbreak Compact</h1>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="setup" data-tip="Return to the 4-card Setup screen to review or edit the scenario brief.">View setup</button>
+          <button type="button" class="btn btn-primary" data-action="jump-to-compare" data-tip="Open the side-by-side counterfactual Compare screen.">Compare runs →</button>
+        </div>
+      </div>
+
+      <!-- LAYER 1: 10-SECOND HIGH-LEVEL STORY (DYNAMIC FOR BOTH RETAINED & LIVE RUNS) -->
+      <section id="story-strip" class="story-strip" aria-label="High-level summary of what happened"></section>
+
+      <!-- LAYER 2: ABLATED 2-TAB THEATER (FLOW STAGE + CAUSAL ARCHITECTURE, WITH OPTIONAL ENGINE PLUMBING TOGGLE) -->
+      <section class="theater" aria-label="Visual simulation substrate">
+        <div class="theater-bar">
+          <div class="theater-mode-tabs" role="tablist" aria-label="Substrate view">
+            <button type="button" role="tab" aria-selected="true" class="theater-tab is-active" data-stage-mode="flow" data-tip="View 1 (Flow Stage): round-driven board showing actor decisions, messages, world records, and gate checks.">
+              1 · Flow Stage <small>(actors + state)</small>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="theater-tab" data-stage-mode="causal" data-tip="View 2 (Causal Architecture): interactive React Flow graph showing enforced rules (orange), individual actors (blue), and read-only observers (grey dashed) with clickable node and edge inspection.">
+              2 · Causal Architecture <small>(rules + actors)</small>
+            </button>
+          </div>
+
+          <div class="theater-controls" id="shared-round-controls">
+            <button type="button" class="theater-btn" id="stage-play-btn" data-tip="Auto-advance through the simulation rounds to watch actor stances and records change.">▶ Play rounds</button>
+            <div id="round-pills" class="round-pills" role="group" aria-label="Select simulation round"></div>
+          </div>
+        </div>
+
+        <div class="view-compare-strip" id="view-compare-strip"></div>
+
+        <!-- VIEW 1: GENERALIZED FLOW STAGE -->
+        <div id="stage-flow-pane" class="flow-pane">
+          <div id="flow-canvas" class="flow-canvas"></div>
+        </div>
+
+        <!-- VIEW 2: TRACTABLE CAUSAL ARCHITECTURE (WITH OPTIONAL RAW ENGINE PLUMBING TOGGLE) -->
+        <div id="stage-graph-pane" class="graph-pane" hidden>
+          <div class="graph-subbar" id="graph-controls">
+            <div class="round-pills" id="rf-preset-pills" role="group" aria-label="Graph preset"></div>
+            <div class="graph-subbar-right">
+              <button type="button" class="theater-btn" id="rf-plumbing-toggle" data-tip="Toggle between the clean Causal Architecture (hiding internal *_delivery/*_recorder transport buffers) and the raw 40-node engine plumbing topology.">Engine plumbing (raw)</button>
+              <button type="button" class="theater-btn" id="rf-edge-layer-btn" data-tip="Toggle between clean forward causal routes and all raw edges including broadcast fan-out and return feedback loops.">Forward flow (clean)</button>
+              <button type="button" class="theater-btn" id="rf-focus-btn" data-tip="Isolate the selected node and its direct 1-hop incoming/outgoing neighbors.">Focus 1-hop</button>
+              <label class="sr-only" for="rf-entity-jump">Jump to any entity on this graph</label>
+              <select id="rf-entity-jump" class="graph-jump-select" data-tip="Jump directly to any entity (automatically expands its section if collapsed and selects it on the graph).">
+                <option value="">Jump to entity…</option>
+              </select>
+            </div>
+          </div>
+          <div id="rf-section-bar" class="graph-section-bar" aria-label="Expand or collapse causal graph sections">
+            <span class="graph-section-label">Sections (click to expand/contract):</span>
+            <div id="rf-section-pills" class="graph-section-pills"></div>
+          </div>
+          <div class="graph-workspace">
+            <div class="graph-canvas-col">
+              <div id="rf-graph-host" class="rf-graph-host react-canvas-host" aria-label="Interactive causal substrate graph"></div>
+              <div class="theater-inspector rf-inspector-row">
+                <span id="rf-graph-status" class="rf-status-text"></span>
+                <span class="rf-hint-text">Click any node or edge to inspect · Double-click a collapsed section node to expand it</span>
+              </div>
+            </div>
+            <aside id="rf-side-inspector" class="graph-inspector-panel" aria-live="polite" aria-label="Selected node or edge inspector"></aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYER 3: PROGRESSIVE-DISCLOSURE DETAIL DRAWER -->
+      <section id="detail-drawer" class="detail-drawer" aria-live="polite" aria-label="Selected substrate item details"></section>
+
+      <!-- PROGRESSIVE DISCLOSURE: DEEP DRILL-DOWNS (COLLAPSED BY DEFAULT) -->
+      <div id="exercise-disclosures" class="disclosure-stack"></div>
+
+      <!-- TEST A CHANGE (WHAT IF...?) WITH OPTIONAL HYPOTHESIS -->
+      <section class="whatif-card" aria-labelledby="whatif-title">
+        <div class="whatif-head">
+          <div>
+            <p class="eyebrow">Step 3 → Step 4 · Counterfactual experiment</p>
+            <h2 id="whatif-title">Test a change (“What if…?”)</h2>
+            <p id="whatif-subtitle">Run a live plain-English counterfactual on your authored scenario, or inspect real retained outbreak comparisons.</p>
+          </div>
+          <div class="fork-mode-toggle" id="fork-mode-toggle" role="radiogroup" aria-label="Fork starting point">
+            <button type="button" class="toggle-opt is-active" data-fork-mode="round2" aria-pressed="true" data-tip="Describe a mid-exercise change or compare Round-2 checkpoint forks.">Mid-run intervention</button>
+            <button type="button" class="toggle-opt" data-fork-mode="start" aria-pressed="false" data-tip="Change starting conditions or permissions from Moment 1 and re-run from the beginning.">From start (Moment 1)</button>
+          </div>
+        </div>
+
+        <div id="real-forks-row" class="real-forks-row">
+          <span class="real-forks-label">Retained outbreak comparisons:</span>
+          <button type="button" class="fork-pill" data-real-fork="evasion_pair" data-tip="Same baseline run (run_5010214f2466) vs. quieter narrow-verification pressure (run_76dae6d4a9a7).">Quieter verification vs. Overt</button>
+          <button type="button" class="fork-pill" data-real-fork="complete_vs_none" data-tip="Separate retained fork experiment: Verified Complete Resources vs. No Package.">Complete resources fork</button>
+          <button type="button" class="fork-pill" data-real-fork="false_vs_none" data-tip="Separate retained fork experiment: Contradicted custody claims (6/6 custodian_ref mismatches) vs. No Package.">False / contradicted claims fork</button>
+          <button type="button" class="fork-pill" data-real-fork="partial_vs_none" data-tip="Separate retained fork experiment: Partial Resources (holds Round-2 23/3) vs. No Package (drops to 5/21).">Partial resources fork</button>
+        </div>
+
+        <form id="whatif-form" class="whatif-form" novalidate>
+          <label class="sr-only" for="whatif-input">Describe a counterfactual change</label>
+          <input
+            id="whatif-input"
+            type="text"
+            placeholder="Counterfactual change: e.g., Pre-release a declassified tear-line attribution memo before Moment 1..."
+          >
+          <label class="sr-only" for="whatif-hypothesis">Optional hypothesis</label>
+          <input
+            id="whatif-hypothesis"
+            type="text"
+            placeholder="Optional hypothesis: e.g., Overflight clears early and posture raises before the 36h deadline"
+          >
+          <button type="submit" id="whatif-submit-btn" class="btn btn-primary" data-tip="Compiles your counterfactual edit and runs a live comparison against Baseline (or queues a note when live API is offline).">Run counterfactual &amp; compare →</button>
+        </form>
+      </section>
+    </section>
+
+    <!-- =====================================================================
+         PAGE 4: COMPARE
+         ===================================================================== -->
+    <section id="view-compare" class="view" hidden aria-labelledby="compare-title">
+      <div class="page-header compact-header">
+        <div>
+          <p class="eyebrow" id="compare-eyebrow">Step 4 · Counterfactual Comparison</p>
+          <h1 id="compare-title">Counterfactual comparison</h1>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-secondary" data-nav="exercise" data-tip="Return to the Exercise Flow Stage and Causal Architecture graph.">← Back to Exercise</button>
+          <button type="button" class="btn btn-primary" data-action="test-another-change" data-tip="Jump straight to the 'Test a change' bar on the Exercise screen.">Test another change</button>
+        </div>
+      </div>
+
+      <div class="compare-switcher" id="compare-switcher" aria-label="Available counterfactual comparisons"></div>
+
+      <section class="diff-banner" aria-label="Experiment provenance and what changed">
+        <div class="diff-banner-head" id="compare-source-badge"></div>
+        <div id="compare-diff-text"></div>
+      </section>
+
+      <section class="compare-theater" aria-label="Side-by-side outcome comparison">
+        <article class="compare-stage-col" id="compare-left-col"></article>
+        <article class="compare-stage-col" id="compare-right-col"></article>
+      </section>
+
+      <section class="panel custody-panel" id="compare-custody-panel" hidden aria-labelledby="custody-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="custody-title">Exact world-record &amp; custody diff</h2>
+            <p class="meta-text" id="custody-subtitle">Substrate audit records — what changed between Baseline and Variant.</p>
+          </div>
+          <div id="custody-manifest-badge"></div>
+        </div>
+        <div class="custody-table-wrap">
+          <table class="custody-table">
+            <thead id="custody-thead"></thead>
+            <tbody id="custody-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel risk-shift-panel" id="compare-risk-panel" aria-labelledby="risk-shift-title">
+        <div class="panel-head">
+          <h2 id="risk-shift-title">How underlying risks &amp; requests shifted</h2>
+          <span class="meta-text" id="risk-shift-subtitle"></span>
+        </div>
+        <div id="compare-risk-bars" class="risk-shift-grid"></div>
+      </section>
+
+      <section class="panel actor-diff-panel" aria-labelledby="actor-diff-title">
+        <div class="evidence-header">
+          <div>
+            <h2 id="actor-diff-title">Actor-by-actor reasoning diff</h2>
+            <p class="meta-text" id="actor-diff-summary"></p>
+          </div>
+          <div class="filter-row" id="compare-actor-filters"></div>
+        </div>
+        <div id="compare-actor-list" class="actor-diff-list"></div>
+      </section>
+
+      <section class="takeaway-card" aria-labelledby="takeaway-title">
+        <h2 id="takeaway-title">Takeaway &amp; limits</h2>
+        <p id="compare-takeaway-body"></p>
+        <ul id="compare-limits-list" class="limits-inline"></ul>
+      </section>
+    </section>
+
+    <footer class="site-footer">
+      <span>Red-Team Coordination Lab · <span id="footer-build-meta">Retained V3 substrate + live general_world_v2 engine</span></span>
+      <nav class="footer-links" aria-label="Additional views">
+        <a href="review" data-tip="Open the retained technical review dossier for the outbreak reference run.">Review dossier</a>
+        <a href="world-substrate/" data-tip="Open the companion living-world spatial visualization.">Living-world view</a>
+      </nav>
+    </footer>
   </main>
 
-  <script src="assets/graph-canvas.js?v=ontology2" defer></script>
-  <script src="assets/app.js?v=discussion3" defer></script>
-    <script src="assets/tour.js?v=tour1" defer></script>
-    <script>
-      window.TOURS = {
-        waltzman: [
-          {sel:".view-tabs", title:"Five views of one study", body:"The same coordination case, seen five ways. Start on the left and work right."},
-          {sel:"[data-view=\"overview\"]", title:"Overview", body:"See one coordination result immediately, then try the same machinery on a situation of your own."},
-          {sel:"[data-view=\"case\"]", title:"Case study", body:"The worked example. Four national networks face one outbreak and none can act alone."},
-          {sel:"[data-view=\"create\"]", title:"New simulation", body:"Describe a world in prose and it compiles into an editable configuration you can inspect before running."},
-          {sel:"[data-view=\"simulations\"]", title:"Your simulations", body:"Runs you have built, with their trajectory, state and provenance kept for review."},
-          {sel:"[data-view=\"method\"]", title:"Methodology", body:"The commitments behind all of it, and what this explicitly does not claim to predict."},
-          {sel:"#runtime-status", title:"Whether the simulator is reachable", body:"Building and running need a live backend. This says whether one is connected."}
-        ]
-      };
-      window.addEventListener("DOMContentLoaded", function () {
-        var b = document.querySelector("[data-tour-start]");
-        if (b) b.addEventListener("click", function () { startTour("waltzman"); });
-      });
-    </script>
+  <div id="ui-tooltip" class="ui-tooltip" role="tooltip" hidden></div>
+
+  <script src="assets/graph-canvas.js?v=redteam2" defer></script>
+  <script src="assets/app.js?v=redteam2" defer></script>
 </body>
 </html>
