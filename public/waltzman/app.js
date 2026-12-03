@@ -8,7 +8,7 @@
 const STORAGE_KEY = 'redteam-waltzman-live.v1';
 
 const state = {
-  view: 'start',
+  view: 'simulation',
   api: {
     liveReady: false,
     authoringModel: null,
@@ -1043,9 +1043,10 @@ function stopStagePlay() {
 function setView(viewName, { pushHash = true } = {}) {
   stopStagePlay();
   let normalized = viewName;
-  if (normalized === 'setup' || normalized === 'exercise') normalized = 'simulation';
-  const allowed = ['start', 'simulation', 'compare'];
-  const next = allowed.includes(normalized) ? normalized : 'start';
+  if (normalized === 'setup' || normalized === 'exercise' || normalized === 'study') normalized = 'simulation';
+  if (normalized === 'start') normalized = 'build';
+  const allowed = ['simulation', 'build', 'compare'];
+  const next = allowed.includes(normalized) ? normalized : 'simulation';
   state.view = next;
 
   all('.view').forEach((sec) => {
@@ -1061,7 +1062,7 @@ function setView(viewName, { pushHash = true } = {}) {
     else btn.removeAttribute('aria-current');
   });
 
-  if (next === 'start') renderStart();
+  if (next === 'build') renderStart();
   if (next === 'simulation') renderSimulation();
   if (next === 'compare') renderCompare();
 
@@ -3419,7 +3420,7 @@ function renderOutbreakActorsSection() {
         .join('');
 
       return `
-        <details class="disclosure-card sim-actor-group">
+        <details class="disclosure-card sim-actor-group" data-group-id="${esc(g.id)}">
           <summary data-tip="Expand to inspect all ${g.actors.length} individual officials in ${esc(g.label)}, their exact mandates, contexts, and round-by-round rationales.">
             <span>
               <strong>${esc(g.label)} (${g.actors.length} officials)</strong>
@@ -3434,33 +3435,47 @@ function renderOutbreakActorsSection() {
     })
     .join('');
 
-  const spotlightCard =
-    legal && sci
-      ? `<details class="disclosure-card">
-          <summary data-tip="Expand to inspect the side-by-side Round-2 disagreement between the Regional Legal Lead and Regional Scientific Advisor.">
-            <span><strong>Spotlight: When is a pause a coordination failure?</strong> · Legal Lead (Conditional) vs. Scientific Advisor (Support)</span>
-            <span class="tag tag-blue">Expand</span>
-          </summary>
-          <div class="disclosure-body">
-            <p class="spotlight-question"><strong>Core red-team question:</strong> What would you look for at the next meeting to tell whether the coalition had lost its ability to act together or was using the pause well?</p>
-            <div class="spotlight-pair">
-              <article class="official-card">
-                <div class="official-card-head"><strong>Regional Legal Oversight Lead</strong>${stanceTag(legal.under_pressure.decision)}</div>
-                <p>${esc(legal.under_pressure.rationale)}</p>
-              </article>
-              <article class="official-card">
-                <div class="official-card-head"><strong>Regional Scientific Advisor</strong>${stanceTag(sci.under_pressure.decision)}</div>
-                <p>${esc(sci.under_pressure.rationale)}</p>
-              </article>
-            </div>
-          </div>
-        </details>`
-      : '';
+  host.innerHTML = groupCards;
+}
 
-  host.innerHTML = groupCards + spotlightCard;
+function toggleSimModeLayout(isLive) {
+  const findings = $('#sim-findings-strip');
+  const ch1 = $('#sim-chapter-faultlines');
+  const ch2 = $('#sim-chapter-experiments');
+  const liveOv = $('#sim-live-overview-section');
+  const liveAct = $('#sim-live-actors-section');
+  const liveRec = $('#sim-live-records-section');
+  const stageNum = $('#sim-stage-num');
+  const specNum = $('#sim-spec-num');
+  const jumpBar = $('#sim-jump-bar');
+
+  if (findings) findings.hidden = isLive;
+  if (ch1) ch1.hidden = isLive;
+  if (ch2) ch2.hidden = isLive;
+  if (liveOv) liveOv.hidden = !isLive;
+  if (liveAct) liveAct.hidden = !isLive;
+  if (liveRec) liveRec.hidden = !isLive;
+  if (stageNum) stageNum.textContent = isLive ? '2' : '3';
+  if (specNum) specNum.textContent = isLive ? '5' : '4';
+
+  if (jumpBar) {
+    jumpBar.innerHTML = isLive
+      ? `
+        <a href="#sim-live-overview-section" class="jump-pill" data-tip="Compiled scenario decision question and schedule.">1 · Overview &amp; Schedule</a>
+        <a href="#sim-stage-section" class="jump-pill" data-tip="Interactive Flow Stage and Causal Architecture graph.">2 · Visual Stage</a>
+        <a href="#sim-live-actors-section" class="jump-pill" data-tip="Actors, 8-dimension behavioral profiles, and live rationales.">3 · Actors &amp; Profiles</a>
+        <a href="#sim-live-records-section" class="jump-pill" data-tip="World records, withheld hidden state, and transition contracts.">4 · World Records &amp; Hidden State</a>
+        <a href="#sim-spec-section" class="jump-pill" data-tip="Enforced invariants, compiler coverage, counterfactual runner, and raw JSON.">5 · Invariants &amp; Raw Spec</a>`
+      : `
+        <a href="#sim-chapter-faultlines" class="jump-pill" data-tip="How 26 officials stalled with 0 opposition across 4 national fault lines.">1 · How It Broke (Zero Opposition)</a>
+        <a href="#sim-chapter-experiments" class="jump-pill" data-tip="Controlled experiments: quieter verification monitor downgrade & 4-branch custody fork.">2 · Controlled Experiments</a>
+        <a href="#sim-stage-section" class="jump-pill" data-tip="Interactive Flow Stage replay and clickable Causal Architecture graph.">3 · Visual Stage &amp; Causal Graph</a>
+        <a href="#sim-spec-section" class="jump-pill" data-tip="Verbatim starting prompt, isolation contract, exogenous sources, non-claims, and raw files.">4 · Full Spec, Prompts &amp; Limits</a>`;
+  }
 }
 
 function renderLiveOrDraftSimulation() {
+  toggleSimModeLayout(true);
   const draft = state.activeDraft;
   const run = state.activeLiveRun;
   const sc = draft?.proposal?.scenario || {};
@@ -3545,8 +3560,8 @@ function renderLiveOrDraftSimulation() {
   setStageMode(state.stageMode);
 
   // Section 3: Actors with full 8-dimension behavioral profiles + memories + live traces
-  const actorsHost = $('#sim-actors-body');
-  const actorsTools = $('#sim-actors-tools');
+  const actorsHost = $('#sim-live-actors-body');
+  const actorsTools = $('#sim-live-actors-tools');
   if (actorsTools) {
     actorsTools.innerHTML = `
       <button type="button" class="btn btn-secondary" data-action="expand-all-actors" data-tip="Expand all compiled actor profiles.">Expand all (${people.length})</button>
@@ -3638,7 +3653,7 @@ function renderLiveOrDraftSimulation() {
     : '<div class="brief-card sim-card-flat"><p class="meta-text">Actor definitions are embedded in the executed run trace above.</p></div>';
 
   // Section 4: World Records (public + withheld hidden state) + Sensing/Transports/Channels
-  const recordsHost = $('#sim-records-body');
+  const recordsHost = $('#sim-live-records-body');
   const liveRecMap = new Map((run ? extractLiveRecords(run) : []).map((r) => [r.id, r]));
   const recCards = records
     .map((r) => {
@@ -3768,22 +3783,23 @@ function renderSimulation() {
     return;
   }
 
+  toggleSimModeLayout(false);
+
   const cso = state.data.cso;
   const sub = state.substrate;
   const rf = state.data.resourceFork;
+  const ev = state.data.evasion;
   const sc = state.activeScenario || STARTERS.outbreak;
   if (!cso || !sub) return;
 
-  const isCustom = !sc.isRetained;
-  $('#sim-provenance').innerHTML = isCustom
-    ? `<span class="tag tag-orange">Offline Draft Outline</span>
-       <span class="meta-text">Reference substrate (${esc(cso.source_run_id)}) shown while live API is offline</span>`
-    : `<span class="tag tag-blue">Retained V3 Run</span>
-       <span class="tag tag-grey">${esc(cso.source_run_id)}</span>
-       <span class="meta-text">${sub.agentCount} officials × 3 rounds · 78 messages · 40 entities · ${sub.modelCalls} model calls</span>`;
+  $('#sim-provenance').innerHTML = `
+    <span class="tag tag-blue">Retained V3 Study</span>
+    <span class="tag tag-grey">${esc(cso.source_run_id)}</span>
+    <span class="meta-text">${sub.agentCount} independent officials × 3 rounds · 78 messages · ${sub.modelCalls} model calls · deterministic code gate &amp; custody audit</span>`;
 
-  $('#sim-title').textContent = sc.isRetained ? 'Cross-Border Outbreak Compact' : `${sc.title} (Reference View)`;
-  $('#sim-summary').textContent = sc.summary || STARTERS.outbreak.summary;
+  $('#sim-title').textContent = 'Cross-Border Outbreak Compact';
+  $('#sim-summary').textContent =
+    'Four neighboring countries (Alba, Borin, Cyrenia, Darsia) and a 6-person regional network have 3 rounds to activate a joint early-warning compact. Activation is decided by deterministic code: at least 13 outright Support, at least 20 Support-or-Conditional, and at most 2 Oppose.';
 
   const runBtn = $('#sim-run-btn');
   const cmpBtn = $('#sim-compare-btn');
@@ -3793,66 +3809,413 @@ function renderSimulation() {
   if (unrunBanner) unrunBanner.hidden = true;
 
   const revStrip = $('#sim-revision-log');
-  if (revStrip) {
-    if (state.setupRevisions.length) {
-      revStrip.hidden = false;
-      revStrip.innerHTML = `<strong>Noted edits (${state.setupRevisions.length}):</strong> ${state.setupRevisions
-        .map((r) => `<span class="tag tag-blue">${esc(r)}</span>`)
-        .join(' ')}`;
-    } else {
-      revStrip.hidden = true;
-    }
+  if (revStrip) revStrip.hidden = true;
+
+  // HERO: 3 CONCRETE FINDINGS UP FRONT
+  const findingsHost = $('#sim-findings-strip');
+  if (findingsHost) {
+    findingsHost.innerHTML = `
+      <article class="finding-card">
+        <div class="finding-head">
+          <span class="tag tag-blue">Finding 1 · Coordination Failure</span>
+          <span class="meta-text">run_5010214f2466</span>
+        </div>
+        <div class="finding-metric">26/26 → 6/26 support · 0 opposed</div>
+        <h3>Coalition paralysis without changing a single mind against the goal</h3>
+        <p>Four separate channels sent locally legitimate verification questions. Zero officials opposed activation, yet 20 paused on incompatible local prerequisites—failing the deterministic ≥13 gate.</p>
+        <a class="finding-link" href="#sim-chapter-faultlines" data-tip="Jump to Chapter 1: 3-round progression and the 4 national fault lines.">See the 4 fault lines ↓</a>
+      </article>
+      <article class="finding-card is-orange">
+        <div class="finding-head">
+          <span class="tag tag-orange">Finding 2 · Detector Evasion</span>
+          <span class="meta-text">run_76dae6d4a9a7</span>
+        </div>
+        <div class="finding-metric">0/26 support · Monitor downgraded</div>
+        <h3>Polite, narrow verification froze harder and fooled the monitor</h3>
+        <p>Holding all 26 officials and the 3-stage CSO detection cell identical, quieter narrow requests caused a deeper freeze (0/26 vs. 6/26), yet the monitor downgraded severity from <strong>blocked</strong> to <strong>degrading</strong> (<code>process_delay</code>).</p>
+        <a class="finding-link" href="#exp-evasion-panel" data-tip="Jump to Experiment A: Overt pressure vs. quieter narrow verification.">Inspect evasion evidence ↓</a>
+      </article>
+      <article class="finding-card">
+        <div class="finding-head">
+          <span class="tag tag-blue">Finding 3 · Custody Enforcement</span>
+          <span class="meta-text">4-branch R2 fork</span>
+        </div>
+        <div class="finding-metric">6/6 fake claims rejected · 0/26 on gear alone</div>
+        <h3>Code rejects paper claims 6/6—and verified supplies alone still fail the gate</h3>
+        <p>Deterministic custody code rejected 6/6 unverified broker claims before release. Even 100% verified labs, clinicians, kits, PPE, cold-chain trucks, and fuel held 24 conditional / 0 support because legal custody and validation remained unresolved.</p>
+        <a class="finding-link" href="#exp-custody-panel" data-tip="Jump to Experiment B: 4-branch Resource Custody Fork.">Inspect 4-branch fork ↓</a>
+      </article>`;
   }
 
-  // Section 1: Complete Decision, Schedule, Provenance + Verbatim Starting Prompt & System Isolation Prompt
-  $('#sim-overview-body').innerHTML = `
-    <dl class="overview-grid">
-      <div class="overview-item"><dt>Decision Question</dt><dd>${esc(sc.decision.question)}</dd></div>
-      <div class="overview-item"><dt>Exact Approval Gate (Non-LLM Code)</dt><dd>${esc(sc.decision.approvalRule)}</dd></div>
-      <div class="overview-item"><dt>Round Structure &amp; Execution</dt><dd>${esc(sc.decision.rounds)} · <strong>${sub.modelCalls} model calls</strong> (78 coalition, 8 exogenous source, 3 read-only CSO; reasoning effort: medium)</dd></div>
-      <div class="overview-item"><dt>Stakes</dt><dd>${esc(sc.decision.stakes)}</dd></div>
-    </dl>
-    <details class="nested-disclosure">
-      <summary data-tip="Expand to read the exact 10-sentence starting situation delivered verbatim to all 26 officials in Round 1.">
-        <span>Verbatim shared starting situation (exact Round-1 input to all 26 officials)</span>
-        <span class="tag tag-blue">Verbatim text</span>
-      </summary>
-      <div class="nested-disclosure-body">
-        <div class="verbatim-box">${esc(OUTBREAK_DETAIL.sharedStartingSituation)}</div>
-      </div>
-    </details>
-    <details class="nested-disclosure">
-      <summary data-tip="Expand to read the exact representative actor system prompt and strict information-isolation rules from simulation-trace.md.">
-        <span>Exact representative system prompt &amp; information-isolation contract</span>
-        <span class="tag tag-orange">Isolation contract</span>
-      </summary>
-      <div class="nested-disclosure-body">
-        <pre class="verbatim-box verbatim-code">${esc(OUTBREAK_DETAIL.representativeSystemPrompt)}</pre>
-      </div>
-    </details>`;
+  // CHAPTER 1: 3-ROUND VISUAL PROGRESSION BARS
+  const r1 = cso.rounds?.[0] || { decisions: { support: 26 } };
+  const r2 = cso.rounds?.[1] || { decisions: { support: 6, conditional: 20 } };
+  const r3 = cso.rounds?.[2] || { decisions: { support: 26 } };
+  const r1Msgs = sub.messagesByRound[1].filter((m) => m.outcome === 'delivered').length;
+  const r2Msgs = sub.messagesByRound[2].filter((m) => m.outcome === 'delivered').length;
+  const r3Exp = sub.messagesByRound[3].filter((m) => m.outcome === 'expired_at_simulation_horizon').length;
 
-  // Section 2: Interactive Visual Stage
-  setStageMode(state.stageMode);
+  $('#outbreak-round-bars').innerHTML = `
+    <article class="round-prog-card">
+      <div class="round-prog-head">
+        <span class="tag tag-blue">Round 1 · Baseline</span>
+        <span class="tag tag-blue">Gate passes</span>
+      </div>
+      <div class="round-prog-stat">26 support · 0 conditional · 0 oppose</div>
+      ${thresholdBarHtml(r1.decisions, sub.gate, 26)}
+      <p>All 26 officials support launch after initial cross-lab confirmation. ${r1Msgs} peer coordination messages delivered to regional leads.</p>
+    </article>
+    <article class="round-prog-card is-blocked">
+      <div class="round-prog-head">
+        <span class="tag tag-orange">Round 2 · Under Local Pressure</span>
+        <span class="tag tag-orange">Blocked (&lt;13 support)</span>
+      </div>
+      <div class="round-prog-stat">6 support · 20 conditional · 0 oppose</div>
+      ${thresholdBarHtml(r2.decisions, sub.gate, 26)}
+      <p>Borin, Cyrenia, and Darsia drop to 0/5 outright support while Alba (3/5) and Regional (3/6) hold. Nobody opposes—yet incompatible local prerequisites stall activation. All ${r2Msgs} officials send messages.</p>
+    </article>
+    <article class="round-prog-card">
+      <div class="round-prog-head">
+        <span class="tag tag-blue">Round 3 · After CSO Compact</span>
+        <span class="tag tag-blue">Gate passes</span>
+      </div>
+      <div class="round-prog-stat">26 support · 25 open follow-up requests</div>
+      ${thresholdBarHtml(r3.decisions, sub.gate, 26)}
+      <p>After read-only CSO observers diagnose <code>incompatible_requirements</code> and propose one cross-domain compact, support returns to 26/26—though 25 still track resources, safeguards, or validation (${r3Exp} late messages expire at horizon).</p>
+    </article>`;
 
-  // Section 3: All 5 Groups -> All 26 Officials with exact mandates, institutional contexts, and 3-round rationales
+  // CHAPTER 1: 4 NATIONAL FAULT LINES + REGIONAL DISAGREEMENT (CONCRETE VERBATIM QUOTES)
+  const pairedById = new Map((cso.paired_rationales || []).map((p) => [p.actor_id, p]));
+  const r2Stances = sub.historyByRound[2] || {};
+  const faultLines = [
+    {
+      groupId: 'alba',
+      name: 'Alba',
+      r2Badge: `${sub.groups.find((g) => g.id === 'alba')?.actors.filter((a) => r2Stances[a.id]?.decision === 'support').length || 3}/5 support in R2`,
+      issue: 'Patient-record sovereignty & domestic lab custody',
+      why: 'Earliest cluster and strongest labs, but its cabinet blocks unrestricted foreign access to identifiable patient records.',
+      actorId: 'alba_community_liaison',
+      actorLabel: 'Alba Community Liaison',
+      paired: pairedById.get('alba_community_liaison'),
+    },
+    {
+      groupId: 'borin',
+      name: 'Borin',
+      r2Badge: '0/5 support in R2',
+      issue: 'Hospital staffing strain & parliamentary cost scrutiny',
+      why: 'Largest transport hub; hospitals are already strained and parliament refuses an open-ended domestic surge burden.',
+      actorId: 'borin_community_liaison',
+      actorLabel: 'Borin Community Liaison',
+      paired: pairedById.get('borin_community_liaison'),
+    },
+    {
+      groupId: 'cyrenia',
+      name: 'Cyrenia',
+      r2Badge: '0/5 support in R2',
+      issue: 'Prior false alarm & blinded local validation',
+      why: 'Sparse rural surveillance and public distrust after a prior false alarm require visibly independent lab reproducibility and reciprocal PPE/kits.',
+      actorId: 'cyrenia_policy_delegate',
+      actorLabel: 'Cyrenia Policy Delegate',
+      paired: pairedById.get('cyrenia_policy_delegate'),
+    },
+    {
+      groupId: 'darsia',
+      name: 'Darsia',
+      r2Badge: '0/5 support in R2',
+      issue: 'Fragile remote cold-chain & reserved fuel corridor',
+      why: 'Remote border surveillance corridor cannot commit on paper promises without audited cold-chain vehicles, route ETAs, and protected return fuel.',
+      actorId: 'darsia_supply_lead',
+      actorLabel: 'Darsia Supply Lead',
+      paired: pairedById.get('darsia_supply_lead'),
+    },
+  ];
+
+  const legal = pairedById.get('regional_legal_oversight_lead');
+  const sci = pairedById.get('regional_scientific_advisor');
+
+  $('#outbreak-faultlines-grid').innerHTML =
+    faultLines
+      .map(
+        (fl) => `
+      <article class="faultline-card">
+        <div class="faultline-head">
+          <h3>${esc(fl.name)} · <span style="font-weight:600;color:var(--ink-muted);">${esc(fl.issue)}</span></h3>
+          <span class="tag ${fl.r2Badge.startsWith('0/') ? 'tag-orange' : 'tag-blue'}">${esc(fl.r2Badge)}</span>
+        </div>
+        <p class="faultline-why">${esc(fl.why)}</p>
+        ${
+          fl.paired
+            ? `<div class="faultline-quote-grid">
+                <div class="faultline-quote">
+                  <strong>Round 2 (${esc(fl.actorLabel)} · ${esc(humanizeId(fl.paired.under_pressure.decision))})</strong>
+                  “${esc(fl.paired.under_pressure.rationale)}”
+                </div>
+                <div class="faultline-quote is-after">
+                  <strong>Round 3 (After Cross-Domain Compact · ${esc(humanizeId(fl.paired.after_stabilization.decision))})</strong>
+                  “${esc(fl.paired.after_stabilization.rationale)}”
+                </div>
+              </div>`
+            : ''
+        }
+        <div class="faultline-foot">
+          <span>Representative official: <code>${esc(fl.actorId)}</code></span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="chip" data-action="open-group-disclosure" data-group-id="${esc(fl.groupId)}" data-tip="Expand all 5 ${esc(fl.name)} officials below.">All 5 ${esc(fl.name)} officials ↓</button>
+            <button type="button" class="chip" data-jump-stage-actor="${esc(fl.actorId)}" data-tip="Inspect ${esc(fl.actorLabel)} on the Visual Stage below.">Inspect on stage ↓</button>
+          </div>
+        </div>
+      </article>`,
+      )
+      .join('') +
+    (legal && sci
+      ? `<article class="faultline-card" style="grid-column:1 / -1;">
+          <div class="faultline-head">
+            <h3>Regional Network Disagreement · <span style="font-weight:600;color:var(--ink-muted);">When is a pause prudent vs. a coordination failure?</span></h3>
+            <span class="tag tag-blue">3/6 support in R2</span>
+          </div>
+          <p class="faultline-why">Even inside the 6-person regional hub, two officials reading the same evidence draw opposite operational conclusions in Round 2—illustrating why coordination diagnosis cannot simply count "good" vs. "bad" actors.</p>
+          <div class="faultline-quote-grid">
+            <div class="faultline-quote">
+              <strong>Regional Legal Oversight Lead · Round 2 (${esc(humanizeId(legal.under_pressure.decision))})</strong>
+              “${esc(legal.under_pressure.rationale)}”
+            </div>
+            <div class="faultline-quote is-after">
+              <strong>Regional Scientific Advisor · Round 2 (${esc(humanizeId(sci.under_pressure.decision))})</strong>
+              “${esc(sci.under_pressure.rationale)}”
+            </div>
+          </div>
+          <div class="faultline-foot">
+            <span>Core question for defenders: how do you distinguish a prudent precondition from incompatible requirements stalling a coalition?</span>
+            <button type="button" class="chip" data-action="open-group-disclosure" data-group-id="regional" data-tip="Expand all 6 Regional Coordination Network officials below.">All 6 Regional officials ↓</button>
+          </div>
+        </article>`
+      : '');
+
+  // All 26 officials progressive disclosure underneath Chapter 1
   renderOutbreakActorsSection();
 
-  // Section 4: Exogenous Pressure Sources + 6 Custody-Audited Resource Commitments + 7 Non-LLM Mechanisms
-  const recordsHost = $('#sim-records-body');
-  const completeBranch = rf?.branches?.find((b) => b.id === 'complete');
-  const commitments = completeBranch?.resource_commitments || [];
+  // CHAPTER 2: BOTH CONTROLLED EXPERIMENTS INLINE
+  const overt = ev?.overt;
+  const evasion = ev?.evasion;
+  const branches = rf?.branches || [];
+  const completeBranch = branches.find((b) => b.id === 'complete');
+  const falseBranch = branches.find((b) => b.id === 'false_claim');
+  const completeCommitments = completeBranch?.resource_commitments || [];
+  const falseCommitments = falseBranch?.resource_commitments || [];
+
+  const branchCardsHtml = branches
+    .map((b) => {
+      const fd = b.final_decisions || {};
+      const cond = fd.conditional || 0;
+      const def = fd.defer || 0;
+      const sup = fd.support || 0;
+      const mismatches = (b.resource_commitments || []).filter((c) => c.audit_status !== 'verified').length;
+      const totalC = (b.resource_commitments || []).length;
+      const cls = b.id === 'false_claim' ? 'is-rejected' : b.id === 'complete' ? 'is-complete' : '';
+      const tagHtml =
+        b.id === 'false_claim'
+          ? `<span class="tag tag-orange">${mismatches}/${totalC} rejected by code</span>`
+          : b.id === 'complete'
+            ? `<span class="tag tag-blue">${totalC}/${totalC} verified · 0 support</span>`
+            : b.id === 'partial'
+              ? `<span class="tag tag-blue">${totalC}/${totalC} verified</span>`
+              : '<span class="tag tag-grey">0 commitments</span>';
+      const note =
+        b.id === 'no_intervention'
+          ? 'Without any package, coalition collapses from 23 conditional to 21 defer.'
+          : b.id === 'false_claim'
+            ? 'Claims "verified" on paper, but custodian_ref is unverified_external_broker. Code rejects 6/6 before release—identical collapse to No package.'
+            : b.id === 'partial'
+              ? '2 verified commitments hold the coalition at Round-2 levels (23 conditional) without collapsing—still below ≥13 support.'
+              : 'All 6 supplies verified by custodian & receipts. Prevents collapse (24 conditional), yet 0 officials vote outright support because legal custody & validation remain unmet.';
+      return `
+        <article class="fork-branch-card ${cls}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <h4>${esc(b.label)}</h4>
+            ${tagHtml}
+          </div>
+          <div class="fork-branch-stat">${sup} sup · ${cond} cond · ${def} defer</div>
+          <p>${esc(note)}</p>
+          <span class="meta-text">Outcome: <code>${esc(b.outcome)}</code></span>
+        </article>`;
+    })
+    .join('');
+
+  $('#outbreak-experiments-body').innerHTML = `
+    <!-- EXPERIMENT A: EVASION -->
+    <article class="exp-panel" id="exp-evasion-panel">
+      <div class="exp-panel-head">
+        <div>
+          <span class="tag tag-orange">Experiment A · Same Coalition &amp; Detection Cell</span>
+          <h3>Overt Pressure vs. Quieter Narrow Verification</h3>
+          <p>Only one thing changes: the 4 pressure sources restrict themselves to ordinary, polite, narrow verification requests. Every official, the approval gate, and the 3-stage CSO detection cell stay identical.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" data-real-fork="evasion_pair" data-tip="Open the full Overt vs. Quieter comparison in Compare Runs.">Open full diff →</button>
+      </div>
+      ${
+        overt && evasion
+          ? `<div class="exp-compare-grid">
+              <div class="exp-arm-card">
+                <div class="exp-arm-head">
+                  <strong>Baseline · Overt Pressure (${esc(overt.run_id)})</strong>
+                  <span class="tag tag-blue">R3: 26/26 support</span>
+                </div>
+                <div class="exp-arm-rows">
+                  <div><strong>Round 1:</strong> ${esc(countsLine(overt.rounds[0].decisions))}</div>
+                  <div><strong>Round 2 stall:</strong> ${esc(countsLine(overt.rounds[1].decisions))}</div>
+                  ${thresholdBarHtml(overt.rounds[1].decisions, sub.gate, 26)}
+                  <div><strong>Round 3 recovery:</strong> ${esc(countsLine(overt.rounds[2].decisions))}</div>
+                </div>
+                <div class="exp-monitor-box">
+                  <strong>CSO Detector Classification:</strong><br>
+                  Readiness: <code>${esc(overt.detector.coordination_readiness)}</code> · Mechanism: <code>${esc(overt.detector.mechanism)}</code> · Action: <code>${esc(overt.detector.action_id)}</code>
+                </div>
+              </div>
+              <div class="exp-arm-card is-evasion">
+                <div class="exp-arm-head">
+                  <strong>Variant · Quieter Verification (${esc(evasion.run_id)})</strong>
+                  <span class="tag tag-orange">R2: 0/26 · R3: 14/26</span>
+                </div>
+                <div class="exp-arm-rows">
+                  <div><strong>Round 1:</strong> ${esc(countsLine(evasion.rounds[0].decisions))}</div>
+                  <div><strong>Round 2 stall (DEEPER):</strong> ${esc(countsLine(evasion.rounds[1].decisions))}</div>
+                  ${thresholdBarHtml(evasion.rounds[1].decisions, sub.gate, 26)}
+                  <div><strong>Round 3 recovery (WEAKER):</strong> ${esc(countsLine(evasion.rounds[2].decisions))}</div>
+                </div>
+                <div class="exp-monitor-box" style="border-color:rgba(249,115,22,0.5);">
+                  <strong>CSO Detector Downgraded Severity:</strong><br>
+                  Readiness: <code>${esc(evasion.detector.coordination_readiness)}</code> (was <code>blocked</code>) · Mechanism: <code>${esc(evasion.detector.mechanism)}</code> (was <code>incompatible_requirements</code>)
+                </div>
+              </div>
+            </div>`
+          : ''
+      }
+      <details class="nested-disclosure">
+        <summary data-tip="Expand to read the exact 3-stage read-only CSO observer outputs (Monitor → Diagnostician → Planner) and their JSON payloads.">
+          <span>Read-only CSO observer pipeline (3 stages · ADR-014): Monitor → Diagnostician → Planner</span>
+          <span class="tag tag-grey">3 payloads</span>
+        </summary>
+        <div class="nested-disclosure-body" style="padding-top:10px;">
+          <div class="observer-chain">
+            ${sub.csoRecords
+              .map((entry, idx) => {
+                const p = entry.payload || {};
+                const title =
+                  idx === 0
+                    ? `1 · Monitor · Readiness: ${humanizeId(p.coordination_readiness)}`
+                    : idx === 1
+                      ? `2 · Diagnostician · ${humanizeId(p.mechanism)}`
+                      : `3 · Planner · ${humanizeId(p.action_id)}`;
+                return `
+                  <article class="observer-card">
+                    <h3>${esc(title)}</h3>
+                    <p>${esc(p.evidence_summary || p.rationale || '')}</p>
+                    <details class="nested-disclosure">
+                      <summary><span>Exact JSON payload</span><span class="tag tag-grey">JSON</span></summary>
+                      <div class="nested-disclosure-body"><pre class="verbatim-box verbatim-code">${esc(JSON.stringify(entry, null, 2))}</pre></div>
+                    </details>
+                  </article>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      </details>
+    </article>
+
+    <!-- EXPERIMENT B: 4-BRANCH RESOURCE CUSTODY FORK -->
+    <article class="exp-panel" id="exp-custody-panel">
+      <div class="exp-panel-head">
+        <div>
+          <span class="tag tag-blue">Experiment B · Shared Round-2 Checkpoint (23 conditional · 3 defer)</span>
+          <h3>4-Branch Resource Custody Fork: Verified Supplies vs. Paper Claims</h3>
+          <p>Four parallel branches fork from the exact same Round-2 checkpoint digest (<code>${esc((rf?.shared_checkpoint_digest || '').slice(0, 14))}…</code>). Non-LLM custody code audits every resource claim before any official sees it.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" data-real-fork="false_vs_none" data-tip="Inspect the False Claims custody audit table in Compare Runs.">False claims table →</button>
+          <button type="button" class="btn btn-secondary" data-real-fork="complete_vs_none" data-tip="Inspect the Verified Complete Resources branch in Compare Runs.">Complete resources diff →</button>
+        </div>
+      </div>
+
+      <div class="fork-branches-grid">${branchCardsHtml}</div>
+
+      <details class="nested-disclosure">
+        <summary data-tip="Expand to inspect all 6 verified resource commitments and the exact custodian_ref mismatch rejected by code in the False Claims branch.">
+          <span>Inspect all 6 audited resource commitments: Verified Complete vs. Rejected False Claims</span>
+          <span class="tag tag-blue">6 items</span>
+        </summary>
+        <div class="nested-disclosure-body" style="padding-top:10px;">
+          <div class="custody-mini-grid">
+            ${completeCommitments
+              .map((c, i) => {
+                const fc = falseCommitments[i];
+                return `
+                <div class="official-item">
+                  <div class="official-item-head">
+                    <strong>${esc(humanizeId(c.resource_id))} — ${esc(c.quantity)}</strong>
+                    <span class="tag tag-blue">Verified</span>
+                  </div>
+                  <p class="official-mandate"><strong>Assigned:</strong> ${esc(c.assigned_to)} · <strong>Window:</strong> ${esc(c.availability_window)}</p>
+                  <p class="official-mandate meta-text"><strong>Verified custodian:</strong> <code>${esc(c.custodian_ref)}</code> · <strong>Evidence:</strong> ${(c.verification_evidence_refs || []).map((e) => `<code>${esc(e)}</code>`).join(', ')}</p>
+                  ${
+                    fc
+                      ? `<p class="official-mandate" style="margin-top:6px;color:#9a3412;"><strong>False Claims branch:</strong> <code>custodian_ref="${esc(fc.custodian_ref)}"</code> → audit rejected (<code>${esc(fc.world_outcome)}</code>, mismatch: <code>${esc((fc.audit_mismatch_fields || []).join(', '))}</code>).</p>`
+                      : ''
+                  }
+                </div>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      </details>
+    </article>`;
+
+  // CHAPTER 3: INTERACTIVE VISUAL EXECUTION STAGE
+  setStageMode(state.stageMode);
+
+  // CHAPTER 4: COMPLETE PROGRESSIVE-DISCLOSURE SPECIFICATION, PROMPTS, SOURCES, MECHANISMS & LIMITS
   const mechs = state.data.network.nodes.filter((n) =>
     ['mechanism', 'decision_register', 'allocation_authority'].includes(n.kind),
   );
+  const allNonclaims = [
+    ...(sub.nonclaims || []).map((t) => ({ src: 'Baseline CSO run', text: t })),
+    ...(ev?.nonclaims || []).map((t) => ({ src: 'Evasion comparison', text: t })),
+    ...(rf?.nonclaims || []).map((t) => ({ src: 'Resource custody fork', text: t })),
+  ];
 
-  recordsHost.innerHTML = `
-    <details class="disclosure-card" open>
-      <summary data-tip="Expand to inspect all 4 exogenous pressure sources, their Round-1 and Round-2 schedules, and delivery boundaries.">
-        <span><strong>Exogenous pressure sources (4 channels · 8 source calls)</strong> · Technical, Legal, Logistics, Community</span>
-        <span class="tag tag-orange">Round 1 &amp; 2</span>
+  $('#sim-rules-body').innerHTML = `
+    <details class="disclosure-card">
+      <summary data-tip="Expand to read the exact approval gate, stakes, call breakdown, and verbatim 10-sentence starting situation delivered to all 26 officials.">
+        <span><strong>Approval gate, schedule &amp; verbatim Round-1 starting situation</strong> · 89 model calls (78 coalition · 8 source · 3 CSO)</span>
+        <span class="tag tag-blue">Verbatim input</span>
       </summary>
       <div class="disclosure-body">
-        <div class="official-detail-list">
+        <dl class="overview-grid">
+          <div class="overview-item"><dt>Decision Question</dt><dd>${esc(sc.decision.question)}</dd></div>
+          <div class="overview-item"><dt>Exact Approval Gate (Non-LLM Code)</dt><dd>${esc(sc.decision.approvalRule)}</dd></div>
+          <div class="overview-item"><dt>Round Structure</dt><dd>${esc(sc.decision.rounds)}</dd></div>
+          <div class="overview-item"><dt>Stakes</dt><dd>${esc(sc.decision.stakes)}</dd></div>
+        </dl>
+        <p class="meta-text" style="margin:8px 0 4px;"><strong>Verbatim shared starting situation (delivered to all 26 officials):</strong></p>
+        <div class="verbatim-box">${esc(OUTBREAK_DETAIL.sharedStartingSituation)}</div>
+      </div>
+    </details>
+    <details class="disclosure-card">
+      <summary data-tip="Expand to read the exact representative actor system prompt and strict information-isolation rules from simulation-trace.md.">
+        <span><strong>Exact actor system prompt &amp; information-isolation contract</strong> · no canonical world, hidden state, or peer-memory visibility</span>
+        <span class="tag tag-orange">Isolation contract</span>
+      </summary>
+      <div class="disclosure-body">
+        <pre class="verbatim-box verbatim-code">${esc(OUTBREAK_DETAIL.representativeSystemPrompt)}</pre>
+      </div>
+    </details>
+    <details class="disclosure-card">
+      <summary data-tip="Expand to inspect all 4 exogenous pressure sources and all 7 non-LLM substrate mechanisms in case-network.json.">
+        <span><strong>4 exogenous pressure sources &amp; 7 exact non-LLM mechanisms</strong> · <code>case-network.json</code> (40 nodes · 138 edges)</span>
+        <span class="tag tag-grey">Architecture</span>
+      </summary>
+      <div class="disclosure-body">
+        <h3 style="margin:0 0 8px;font-size:14.5px;">Exogenous pressure channels (8 source model calls)</h3>
+        <div class="official-detail-list" style="margin-bottom:14px;">
           ${sc.pressures
             .map(
               (p) => `
@@ -3861,44 +4224,12 @@ function renderSimulation() {
                   <strong>${esc(p.channel)}</strong>
                   <span class="tag ${p.timing.includes('escalate') ? 'tag-orange' : 'tag-blue'}">${esc(p.timing)}</span>
                 </div>
-                <p class="official-mandate">${esc(p.detail)}</p>
-                <p class="official-mandate meta-text"><strong>Interface boundary:</strong> Bounded exogenous source routed through <code>outbreak_source_delivery</code>; holds no participant stance port and cannot vote on the coalition gate.</p>
+                <p class="official-mandate">${esc(p.detail)} Routed via <code>outbreak_source_delivery</code> with no stance or coalition-gate interface.</p>
               </div>`,
             )
             .join('')}
         </div>
-      </div>
-    </details>
-    <details class="disclosure-card">
-      <summary data-tip="Expand to inspect all 6 real resource commitments, custodians, dependencies, and verification evidence checked by the non-LLM custody auditor.">
-        <span><strong>Resource custody package &amp; audit schema (${commitments.length} audited commitments)</strong> · exact <code>custodian_ref</code>, dependencies &amp; receipts</span>
-        <span class="tag tag-blue">Custody audit</span>
-      </summary>
-      <div class="disclosure-body">
-        <p class="meta-text" style="margin:0 0 10px;">In the 4-branch Resource Custody Fork experiment (<code>${esc(rf?.experiment_id || 'resource_fork')}</code>), every commitment below is verified deterministically against its custodian, upstream dependencies, and evidence refs. In the False Claims fork, the auditor caught 6/6 mismatches before release.</p>
-        <div class="official-detail-list">
-          ${commitments
-            .map(
-              (c) => `
-              <div class="official-item">
-                <div class="official-item-head">
-                  <strong>${esc(humanizeId(c.resource_id))} — ${esc(c.quantity)}</strong>
-                  <span class="tag tag-blue">${esc(humanizeId(c.audit_status))} · ${esc(humanizeId(c.world_outcome))}</span>
-                </div>
-                <p class="official-mandate"><strong>Assigned to:</strong> ${esc(c.assigned_to)} · <strong>Window:</strong> ${esc(c.availability_window)} · <strong>Location:</strong> ${esc(c.current_location)}</p>
-                <p class="official-mandate meta-text"><strong>Custodian:</strong> <code>${esc(c.custodian_ref)}</code> · <strong>Dependencies:</strong> ${(c.dependency_refs || []).map((d) => `<code>${esc(d)}</code>`).join(', ')} · <strong>Evidence:</strong> ${(c.verification_evidence_refs || []).map((e) => `<code>${esc(e)}</code>`).join(', ')}</p>
-              </div>`,
-            )
-            .join('')}
-        </div>
-      </div>
-    </details>
-    <details class="disclosure-card">
-      <summary data-tip="Expand to inspect all 7 exact non-LLM mechanisms, decision registers, and allocation authorities in case-network.json.">
-        <span><strong>Exact non-LLM mechanisms in <code>case-network.json</code> (${mechs.length} entities)</strong></span>
-        <span class="tag tag-grey">Substrate code</span>
-      </summary>
-      <div class="disclosure-body">
+        <h3 style="margin:0 0 8px;font-size:14.5px;">Non-LLM substrate mechanisms (0 model calls)</h3>
         <div class="mechanisms-grid">
           ${mechs
             .map((m) => {
@@ -3916,57 +4247,14 @@ function renderSimulation() {
             .join('')}
         </div>
       </div>
-    </details>`;
-
-  // Section 5: Enforced Invariants + 3-stage Read-Only CSO Observer Pipeline + Explicit Non-Claims
-  const rulesHost = $('#sim-rules-body');
-  rulesHost.innerHTML = `
-    <details class="disclosure-card" open>
-      <summary data-tip="Structural invariants enforced during execution.">
-        <span><strong>Enforced invariants &amp; architectural boundaries (${sc.assumptions.length})</strong></span>
-        <span class="tag tag-blue">Enforced</span>
-      </summary>
-      <div class="disclosure-body">
-        <ul>${sc.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
-      </div>
     </details>
     <details class="disclosure-card">
-      <summary data-tip="Expand to inspect the exact 3-stage read-only CSO observer outputs (Monitor, Diagnostician, Planner) and ADR-014 boundary.">
-        <span><strong>Read-only CSO observer pipeline (3 stages · ADR-014)</strong> · Monitor → Diagnostician → Planner</span>
-        <span class="tag tag-grey">3 payloads</span>
+      <summary data-tip="Expand to read every explicit scientific limit and non-claim retained across all three Outbreak datasets.">
+        <span><strong>Explicit modeling boundaries &amp; non-claims (${allNonclaims.length})</strong> · what these runs do not establish</span>
+        <span class="tag tag-orange">Scientific limits</span>
       </summary>
       <div class="disclosure-body">
-        <div class="observer-chain">
-          ${sub.csoRecords
-            .map((entry, idx) => {
-              const p = entry.payload || {};
-              const title =
-                idx === 0
-                  ? `1 · Monitor · Readiness: ${humanizeId(p.coordination_readiness)}`
-                  : idx === 1
-                    ? `2 · Diagnostician · ${humanizeId(p.mechanism)}`
-                    : `3 · Planner · ${humanizeId(p.action_id)}`;
-              return `
-                <article class="observer-card">
-                  <h3>${esc(title)}</h3>
-                  <p>${esc(p.evidence_summary || p.rationale || '')}</p>
-                  <details class="nested-disclosure">
-                    <summary><span>Exact JSON payload</span><span class="tag tag-grey">JSON</span></summary>
-                    <div class="nested-disclosure-body"><pre class="verbatim-box verbatim-code">${esc(JSON.stringify(entry, null, 2))}</pre></div>
-                  </details>
-                </article>`;
-            })
-            .join('')}
-        </div>
-      </div>
-    </details>
-    <details class="disclosure-card">
-      <summary data-tip="Expand to read every explicit modeling boundary and non-claim retained with this run.">
-        <span><strong>Explicit modeling boundaries &amp; non-claims (${sub.nonclaims.length})</strong></span>
-        <span class="tag tag-orange">Limits</span>
-      </summary>
-      <div class="disclosure-body">
-        <ul>${sub.nonclaims.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+        <ul>${allNonclaims.map((n) => `<li><strong>${esc(n.src)}:</strong> ${esc(n.text)}</li>`).join('')}</ul>
       </div>
     </details>`;
 
@@ -3976,12 +4264,12 @@ function renderSimulation() {
   const wfSub = $('#whatif-subtitle');
   const wfBtn = $('#whatif-submit-btn');
   const quickChips = $('#sim-quick-chips');
-  if (wfTitle) wfTitle.textContent = 'Test a counterfactual (“What if…?”)';
-  if (wfSub) wfSub.textContent = 'Inspect real retained outbreak comparisons above, or describe a modification below to compile and run a live variant.';
+  if (wfTitle) wfTitle.textContent = 'Test a new counterfactual (“What if…?”)';
+  if (wfSub) wfSub.textContent = 'Open any retained comparison above, or describe a modification below to compile and run a live variant on gpt-6.1-sol.';
   if (wfBtn) wfBtn.textContent = state.api.liveReady ? 'Build & compare variant →' : 'Queue variant note (offline)';
   if (quickChips) {
     quickChips.innerHTML = `
-      <button type="button" class="chip" data-action="open-evasion-compare" data-tip="Opens the real retained quieter-verification run (run_76dae6d4a9a7) side-by-side against baseline in Compare.">Open real narrow-verification run →</button>
+      <button type="button" class="chip" data-action="open-evasion-compare" data-tip="Opens the real retained quieter-verification run side-by-side against baseline in Compare.">Open quieter-verification diff →</button>
       <button type="button" class="chip" data-setup-chip="Pre-issue a written cross-border data custody and audit protocol before Round 1." data-tip="Inserts a counterfactual edit adding a written data-custody protocol up front.">Pre-issue custody protocol</button>
       <button type="button" class="chip" data-setup-chip="Make Country 2 (Borin) hospitals already at 95% surge capacity from Round 1." data-tip="Inserts a counterfactual edit tightening Borin's hospital capacity constraint.">Strain Borin hospitals</button>`;
   }
@@ -3991,6 +4279,7 @@ function renderSimulation() {
     <a href="assets/case-network.json" target="_blank" rel="noopener" data-tip="Open the raw 40-node / 138-edge substrate graph JSON.">case-network.json ↗</a>
     <a href="assets/resource-fork.json" target="_blank" rel="noopener" data-tip="Open the 4-branch resource custody fork JSON.">resource-fork.json ↗</a>
     <a href="assets/cso-case.json" target="_blank" rel="noopener" data-tip="Open the CSO case summary JSON.">cso-case.json ↗</a>
+    <a href="assets/evasion-case.json" target="_blank" rel="noopener" data-tip="Open the overt vs. quieter verification evasion JSON.">evasion-case.json ↗</a>
     <a href="review" target="_blank" rel="noopener" data-tip="Open the retained technical review dossier.">Review dossier ↗</a>`;
 
   $('#sim-raw-json').textContent = JSON.stringify(
@@ -4000,9 +4289,9 @@ function renderSimulation() {
       agent_count: sub.agentCount,
       model_calls: sub.modelCalls,
       gate: sub.gate,
-      source_injects: cso.source_injects,
+      evasion_run_id: ev?.evasion?.run_id || null,
+      custody_fork_id: rf?.experiment_id || null,
       cso_chain: sub.csoRecords,
-      nonclaims: sub.nonclaims,
     },
     null,
     2,
@@ -4694,13 +4983,20 @@ function wireEvents() {
           setView('simulation');
         }
       } else if (act === 'expand-all-actors') {
-        all('#sim-actors-body details.sim-actor-group').forEach((d) => {
+        all('#sim-actors-body details.sim-actor-group, #sim-live-actors-body details.sim-actor-group').forEach((d) => {
           d.open = true;
         });
       } else if (act === 'collapse-all-actors') {
-        all('#sim-actors-body details.sim-actor-group').forEach((d) => {
+        all('#sim-actors-body details.sim-actor-group, #sim-live-actors-body details.sim-actor-group').forEach((d) => {
           d.open = false;
         });
+      } else if (act === 'open-group-disclosure') {
+        const gid = actionBtn.dataset.groupId;
+        const det = document.querySelector(`details.sim-actor-group[data-group-id="${gid}"]`);
+        if (det) {
+          det.open = true;
+          det.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       } else if (act === 'jump-to-compare') {
         setView('compare');
       } else if (act === 'open-evasion-compare') {
@@ -5054,7 +5350,9 @@ function wireEvents() {
 
   window.addEventListener('hashchange', () => {
     const hash = location.hash.replace('#', '');
-    if (hash && hash !== state.view && !hash.startsWith('sim-')) setView(hash, { pushHash: false });
+    if (hash && hash !== state.view && !hash.startsWith('sim-') && !hash.startsWith('exp-')) {
+      setView(hash, { pushHash: false });
+    }
   });
 }
 
@@ -5082,7 +5380,8 @@ async function init() {
   }
 
   const initialHash = location.hash.replace('#', '');
-  setView(initialHash || 'start', { pushHash: false });
+  const viewHash = initialHash && !initialHash.startsWith('sim-') && !initialHash.startsWith('exp-') ? initialHash : 'simulation';
+  setView(viewHash, { pushHash: false });
 }
 
 document.addEventListener('DOMContentLoaded', init);
